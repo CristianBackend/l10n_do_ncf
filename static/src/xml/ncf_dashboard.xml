@@ -5,7 +5,7 @@
         Panel NCF / Panel e-CF.
 
         Una sola plantilla para los dos modos:
-          - state.ecf_active = false  -> Dashboard NCF (papel, licencia). Es lo
+          - state.ecf_active = false  -> Dashboard NCF (papel). Es lo
             que ve un cliente que solo tiene l10n_do_ncf.
           - state.ecf_active = true   -> Panel e-CF (datos de la plataforma). Lo
             activa l10n_do_ecf_newplain; su patch JS añade `platform` y los
@@ -273,25 +273,6 @@
                                 </div>
                                 <div class="ncfd-kpi__value" t-esc="fmtInt(state.cancelled_month)"/>
                                 <div class="ncfd-kpi__hint">Este mes</div>
-                            </div>
-                            <div class="ncfd-card ncfd-kpi">
-                                <div class="ncfd-kpi__top">
-                                    <span class="ncfd-kpi__label">Licencia</span>
-                                    <span class="ncfd-kpi__icon"
-                                          t-att-class="state.license and state.license.is_valid ? 'is-success' : 'is-danger'">
-                                        <i class="fa fa-key"/>
-                                    </span>
-                                </div>
-                                <t t-if="state.license and state.license.is_valid">
-                                    <div class="ncfd-kpi__value is-text is-success-text">Activa</div>
-                                    <div class="ncfd-kpi__hint"><t t-esc="state.license.days_remaining"/> días restantes</div>
-                                </t>
-                                <t t-else="">
-                                    <div class="ncfd-kpi__value is-text is-danger-text">Inactiva</div>
-                                    <div class="ncfd-kpi__hint">
-                                        <a href="#" t-on-click.prevent="openLicense">Configurar licencia</a>
-                                    </div>
-                                </t>
                             </div>
                         </t>
                     </div>
@@ -797,10 +778,6 @@
                                     <strong><t t-if="state.ecf_active">Tipos NCF (papel)</t><t t-else="">Tipos NCF</t></strong>
                                     <small>Catálogo de comprobantes</small>
                                 </span>
-                            </button>
-                            <button t-if="!state.ecf_active" class="ncfd-tile" t-on-click="openLicense">
-                                <span class="ncfd-tile__icon is-neutral"><i class="fa fa-key"/></span>
-                                <span class="ncfd-tile__text"><strong>Licencia</strong><small>Activación del módulo</small></span>
                             </button>
                         </div>
                     </section>

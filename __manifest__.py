@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Republica Dominicana - Comprobantes Fiscales (NCF)',
-    'version': '16.0.4.2.25',
+    'version': '16.0.4.3.1',
     'summary': 'Gestion completa de NCF para Republica Dominicana segun normativa DGII',
     'description': 'Modulo de Comprobantes Fiscales para Republica Dominicana. Compatible con Odoo 16.',
     'author': 'NewPlain',
@@ -28,7 +28,6 @@
         'data/ir_sequence_data.xml',
         'data/retention_data.xml',
         'data/mail_template.xml',
-        'views/license_config_views.xml',
         'views/ncf_type_views.xml',
         'views/ncf_sequence_views.xml',
         'views/retention_views.xml',

@@ -7,7 +7,7 @@ RNC_EMPRESA = '131793916'
 
 
 class NcfTestMixin:
-    """Datos fiscales mínimos para probar NCF: licencia, contactos y secuencias.
+    """Datos fiscales mínimos para probar NCF: contactos y secuencias.
 
     Es un mixin para poder reutilizarlo sobre la base de pruebas de
     contabilidad y sobre la del POS.
@@ -22,15 +22,6 @@ class NcfTestMixin:
         cls.env['ir.config_parameter'].sudo().set_param(
             'l10n_do_ncf.classify_query_api', 'False'
         )
-
-        # Las secuencias exigen licencia válida para crearse y activarse.
-        cls.env['l10n_do_ncf.license.config'].create({
-            'license_key': 'TEST-LICENSE',
-            'company_rnc': RNC_EMPRESA,
-            'company_id': cls.company.id,
-            'is_valid': True,
-            'status': 'active',
-        })
 
         cls.partner_consumer = cls.env['res.partner'].create({
             'name': 'Consumidor Final',

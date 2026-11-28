@@ -37,9 +37,9 @@ class NcfDashboard(models.AbstractModel):
         """Punto de extension: datos del panel cuando hay proveedor e-CF activo.
 
         En el modulo base siempre devuelve None y el panel usa los datos
-        locales (NCF en papel + licencia). El conector e-CF sobrescribe este
-        metodo para devolver las secuencias, el plan y los documentos de la
-        plataforma cuando la compania tiene un proveedor activo.
+        locales (NCF en papel). El conector e-CF sobrescribe este metodo para
+        devolver las secuencias, el plan y los documentos de la plataforma
+        cuando la compania tiene un proveedor activo.
         """
         return None
 
@@ -47,7 +47,7 @@ class NcfDashboard(models.AbstractModel):
     def get_dashboard_data(self):
         """Obtener datos para el dashboard NCF"""
         # Con proveedor e-CF activo, el panel muestra los datos de la
-        # plataforma en lugar de las secuencias y la licencia locales.
+        # plataforma en lugar de las secuencias locales.
         ecf_data = self._l10n_do_ecf_dashboard_data()
         if ecf_data is not None:
             return ecf_data
@@ -223,21 +223,6 @@ class NcfDashboard(models.AbstractModel):
         cancelled_month = cancelled_invoices + cancelled_pos
 
         # =============================================
-        # ESTADO DE LICENCIA
-        # =============================================
-        license_config = self.env['l10n_do_ncf.license.config'].search([
-            ('company_id', '=', company_id)
-        ], limit=1)
-
-        license_data = {
-            'is_valid': license_config.is_valid if license_config else False,
-            'status': license_config.status if license_config else 'not_configured',
-            'days_remaining': license_config.days_remaining if license_config else 0,
-            'expiration_date': license_config.expiration_date.strftime('%d/%m/%Y') if license_config and license_config.expiration_date else '',
-            'company_name': license_config.licensed_company_name if license_config else ''
-        }
-
-        # =============================================
         # RESUMEN POR TIPO DE NCF (del mes)
         # =============================================
         ncf_by_type = []
@@ -381,10 +366,7 @@ class NcfDashboard(models.AbstractModel):
             'pos_orders_month': pos_orders_month,  # Solo POS
             'purchases_month': purchases_month,
             'cancelled_month': cancelled_month,
-            
-            # Licencia
-            'license': license_data,
-            
+
             # Info del período
             'current_month': today.strftime('%B %Y'),
             'today': today.strftime('%d/%m/%Y'),

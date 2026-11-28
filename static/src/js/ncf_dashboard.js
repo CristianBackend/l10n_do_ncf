@@ -38,7 +38,6 @@ export class NcfDashboard extends Component {
             invoices_month: 0,
             purchases_month: 0,
             cancelled_month: 0,
-            license: {},
             current_month: "",
             // Modo e-CF (proveedor activo): datos de la plataforma.
             ecf_active: false,
@@ -342,10 +341,6 @@ export class NcfDashboard extends Component {
 
     openReports() {
         this.action.doAction("l10n_do_ncf.action_dgii_report_wizard");
-    }
-
-    openLicense() {
-        this.action.doAction("l10n_do_ncf.action_ncf_license_config_server");
     }
 
     openTypes() {
