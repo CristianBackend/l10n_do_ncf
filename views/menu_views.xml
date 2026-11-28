@@ -37,14 +37,6 @@
               sequence="20"
               groups="l10n_do_ncf.group_ncf_manager"/>
 
-    <!-- Licencia NCF -->
-    <menuitem id="menu_ncf_license"
-              name="Licencia NCF"
-              parent="menu_ncf_root"
-              action="l10n_do_ncf.action_ncf_license_config_server"
-              sequence="30"
-              groups="l10n_do_ncf.group_ncf_manager"/>
-
     <!-- Retenciones -->
     <menuitem id="menu_retention_root"
               name="Retenciones"

@@ -1,7 +1,20 @@
 # -*- coding: utf-8 -*-
+"""Licencia NCF: modelo obsoleto, en pie solo por los datos ya guardados.
+
+El modulo ya NO se controla con esta licencia. Quien da o quita el acceso es
+la plataforma e-CF: clave de API valida y plan activo. El servidor que
+validaba esta licencia esta dado de baja (su dominio ya no resuelve), asi que
+una licencia no se puede ni validar ni renovar: dejarla como requisito era
+condenar a la base a no poder registrar un rango nuevo de la DGII, activarlo,
+ni vender por punto de venta.
+
+El modelo se queda porque las bases en produccion tienen filas con la clave,
+el RNC y las fechas de la licencia que se compro, y eso es historial que no
+hay por que perder. Pero ya no se lee: no tiene menu ni vistas, ningun flujo
+lo consulta, el panel no lo ensena y no hay cron que lo revalide.
+"""
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
-import requests
+from odoo.exceptions import ValidationError
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -9,7 +22,7 @@ _logger = logging.getLogger(__name__)
 
 class NCFLicenseConfig(models.Model):
     _name = 'l10n_do_ncf.license.config'
-    _description = 'Configuracion de Licencia NCF'
+    _description = 'Licencia NCF (obsoleto)'
     _rec_name = 'license_key'
 
     license_key = fields.Char(string='Clave de Licencia', required=True)
@@ -45,90 +58,11 @@ class NCFLicenseConfig(models.Model):
             if existing:
                 raise ValidationError(_('Ya existe una licencia para esta compania.'))
 
-    def action_validate_license(self):
-        """Validar licencia contra el servidor"""
-        self.ensure_one()
-        try:
-            response = requests.post(
-                "https://node-a1.newplain.com/api/validate.php",
-                json={
-                    'license_key': self.license_key,
-                    'rnc': self.company_rnc,
-                    'database': self.env.cr.dbname
-                },
-                timeout=10
-            )
-            data = response.json()
-
-            self.write({
-                'is_valid': data.get('valid', False),
-                'status': data.get('status', 'invalid'),
-                'licensed_company_name': data.get('company_name', ''),
-                'days_remaining': data.get('days_remaining', 0),
-                'expiration_date': data.get('expiration_date', False),
-                'last_validation': fields.Datetime.now(),
-                'validation_message': '' if data.get('valid') else data.get('message', ''),
-            })
-
-            if data.get('valid'):
-                return {
-                    'type': 'ir.actions.client',
-                    'tag': 'display_notification',
-                    'params': {
-                        'title': _('Licencia Valida'),
-                        'message': _('Licencia activa. %s dias restantes.') % data.get('days_remaining', 0),
-                        'type': 'success',
-                        'sticky': False,
-                        'next': {'type': 'ir.actions.client', 'tag': 'reload'},
-                    }
-                }
-            else:
-                return {
-                    'type': 'ir.actions.client',
-                    'tag': 'display_notification',
-                    'params': {
-                        'title': _('Licencia Invalida'),
-                        'message': data.get('message', 'Error de validacion'),
-                        'type': 'danger',
-                        'sticky': True,
-                        'next': {'type': 'ir.actions.client', 'tag': 'reload'},
-                    }
-                }
-
-        except requests.exceptions.RequestException as e:
-            _logger.error('Error conectando al servidor de licencias: %s', str(e))
-            self.write({
-                'validation_message': 'Error de conexion: ' + str(e),
-                'last_validation': fields.Datetime.now(),
-                'status': 'invalid',
-                'is_valid': False,
-            })
-            raise UserError(_('No se pudo conectar al servidor de licencias. Verifique su conexion a internet.'))
-
-    def action_buy_license(self):
-        """Abrir pagina de compra/renovacion de licencia"""
-        return {
-            'type': 'ir.actions.act_url',
-            'url': 'https://node-a1.newplain.com/buy/',
-            'target': 'new',
-        }
-
     @api.model
     def is_license_valid(self):
-        """Verificar si la licencia de la compania actual es valida"""
-        config = self.search([('company_id', '=', self.env.company.id)], limit=1)
-        if not config:
-            return False
-        return config.is_valid
+        """Obsoleto: siempre True.
 
-    @api.model
-    def get_or_create_config(self):
-        """Obtener o crear configuracion de licencia para la compania actual"""
-        config = self.search([('company_id', '=', self.env.company.id)], limit=1)
-        if not config:
-            config = self.create({
-                'license_key': '',
-                'company_rnc': self.env.company.vat or '',
-                'company_id': self.env.company.id,
-            })
-        return config
+        Se queda por si alguna automatizacion de una base en produccion la
+        llama; la licencia ya no decide nada.
+        """
+        return True

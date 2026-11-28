@@ -110,57 +110,6 @@ class NcfSequence(models.Model):
     )
 
     # =====================================================
-    # VALIDACION DE LICENCIA
-    # =====================================================
-    @api.model
-    def _check_license_valid(self):
-        """
-        Verificar si la licencia NCF es válida.
-        Método de modelo (no requiere recordset).
-        """
-        license_config = self.env['l10n_do_ncf.license.config'].sudo().search([
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
-        
-        if not license_config:
-            raise UserError(_(
-                'Licencia NCF no configurada.\n\n'
-                'Para crear secuencias NCF debe configurar primero su licencia:\n'
-                '1. Vaya a Configuración > NCF > Licencia NCF\n'
-                '2. Ingrese su clave de licencia y RNC\n'
-                '3. Haga clic en "Validar Licencia"'
-            ))
-        
-        if not license_config.is_valid:
-            raise UserError(_(
-                'Licencia NCF no válida o expirada.\n\n'
-                'Estado: %s\n'
-                '%s\n\n'
-                'Debe renovar su licencia para usar las funciones NCF.'
-            ) % (license_config.status, license_config.validation_message or ''))
-        
-        return True
-
-    # =====================================================
-    # CRUD CON VALIDACION DE LICENCIA
-    # =====================================================
-    @api.model_create_multi
-    def create(self, vals_list):
-        """
-        Validar licencia al crear secuencias.
-        Usa @api.model_create_multi según documentación Odoo 19.
-        """
-        self._check_license_valid()
-        return super().create(vals_list)
-
-    def write(self, vals):
-        """Validar licencia al modificar campos críticos de secuencias"""
-        critical_fields = {'range_from', 'range_to', 'ncf_type_id', 'state'}
-        if critical_fields & set(vals.keys()):
-            self._check_license_valid()
-        return super().write(vals)
-
-    # =====================================================
     # DATOS DEMO
     # =====================================================
     @api.model
@@ -168,9 +117,8 @@ class NcfSequence(models.Model):
         """Crear secuencias activas de demostración para una compañía.
 
         Solo lo usa la carga de datos demo de contabilidad
-        (account.chart.template._post_load_demo_data). Una base demo no tiene
-        licencia, así que se crean sin pasar por create()/write() de este
-        modelo. Es un método privado: no se puede llamar por RPC.
+        (account.chart.template._post_load_demo_data). Es un método
+        privado: no se puede llamar por RPC.
 
         No crea nada para los tipos que ya tienen una secuencia activa.
         """
@@ -188,8 +136,8 @@ class NcfSequence(models.Model):
         if not vals_list:
             return Sequence.browse()
 
-        sequences = super(NcfSequence, Sequence).create(vals_list)
-        super(NcfSequence, sequences).write({'state': 'active'})
+        sequences = Sequence.create(vals_list)
+        sequences.write({'state': 'active'})
         return sequences
 
     # =====================================================
@@ -471,8 +419,7 @@ class NcfSequence(models.Model):
     # ACCIONES
     # =====================================================
     def action_activate(self):
-        """Activar la secuencia manualmente - REQUIERE LICENCIA"""
-        self._check_license_valid()
+        """Activar la secuencia manualmente."""
         for record in self:
             if record.range_to == 0:
                 raise UserError(_('Debe configurar el rango final antes de activar la secuencia.'))
@@ -483,12 +430,8 @@ class NcfSequence(models.Model):
     def get_next_ncf(self):
         """
         Obtener el siguiente NCF de forma SEGURA (thread-safe).
-        REQUIERE LICENCIA VALIDA.
         """
         self.ensure_one()
-        
-        # VALIDAR LICENCIA ANTES DE GENERAR NCF
-        self._check_license_valid()
 
         tipo_ncf = self.ncf_type_id.prefix if self.ncf_type_id else 'N/A'
 

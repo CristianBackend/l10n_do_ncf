@@ -22,3 +22,4 @@ from . import test_dashboard_stats
 from . import test_ncf_alerts
 from . import test_registro_unico_b12
 from . import test_migration_recompute
+from . import test_sin_licencia

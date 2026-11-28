@@ -74,14 +74,11 @@ Reinicia Odoo y activa el módulo desde Aplicaciones.
 
 ## ⚙️ Configuración Inicial
 
-### 1. Activar Licencia
+El módulo no pide ninguna licencia propia: quien da el acceso es la
+plataforma e-CF (clave de API válida y plan activo), que configura el conector
+`l10n_do_ecf_newplain`.
 
-1. Ve a **Contabilidad → Configuración → Licencia NCF**
-2. Si no tienes licencia, haz clic en **"Comprar Licencia"**
-3. Ingresa tu clave de licencia
-4. Haz clic en **"Validar Licencia"**
-
-### 2. Configurar Secuencias NCF
+### 1. Configurar Secuencias NCF
 
 1. Ve a **Contabilidad → Configuración → Secuencias NCF**
 2. Crea las secuencias según tu autorización DGII:
@@ -95,7 +92,7 @@ Los comprobantes electrónicos (E31–E47) todavía no se emiten desde este
 módulo: los emitirá el conector `l10n_do_ecf_newplain` (ver
 [docs/DISENO_CONECTOR_ECF.md](docs/DISENO_CONECTOR_ECF.md)).
 
-### 3. Configurar Empresa
+### 2. Configurar Empresa
 
 1. Ve a **Ajustes → Compañías**
 2. Asegúrate de tener configurado:
@@ -103,7 +100,7 @@ módulo: los emitirá el conector `l10n_do_ecf_newplain` (ver
    - Dirección completa
    - Logo (para facturas)
 
-### 4. Impuestos
+### 3. Impuestos
 
 Al instalar (y al actualizar desde una versión anterior) el módulo, para cada
 compañía dominicana:
@@ -141,7 +138,6 @@ Los archivos generados cumplen con las especificaciones técnicas de DGII:
 El módulo incluye un sistema de alertas que notifica:
 - **Día 10 de cada mes**: Recordatorio para enviar reportes DGII
 - **Secuencias por agotarse**: Cuando quedan pocos comprobantes
-- **Licencia por vencer**: 7 días antes del vencimiento
 
 ## 📄 Tipos de NCF Soportados
 
@@ -181,7 +177,6 @@ confirmación desde el POS y los índices únicos.
 ## 🛠️ Soporte Técnico
 
 - **Website:** https://www.newplain.com/
-- **Comprar Licencia:** https://node-a1.newplain.com/buy/
 - **Email:** soporte@newplain.com
 
 ## 📜 Normativas de Referencia
