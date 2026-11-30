@@ -167,9 +167,11 @@ no aplica ningún cambio. Corrige los duplicados y vuelve a actualizar.
 ## 🧪 Pruebas
 
 ```bash
-odoo -d <base_de_pruebas> -i l10n_do_ncf --test-tags /l10n_do_ncf --stop-after-init
+odoo -d <base_de_pruebas> -i l10n_do_ncf_tests --test-enable --test-tags /l10n_do_ncf_tests --workers=0 --stop-after-init
 ```
 
+Las pruebas no van en este módulo: están en el repositorio aparte
+`CristianBackend/l10n_do_tests` (módulo `l10n_do_ncf_tests`).
 Usa una base de datos nueva. Cubren la selección del tipo de NCF, la
 generación de números, el NCF afectado en notas de crédito y débito, la
 confirmación desde el POS y los índices únicos.

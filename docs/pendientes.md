@@ -26,7 +26,7 @@ emite nada inválido ni se repite ningún NCF, pero se desperdician números
 autorizados por la DGII, y el panel los seguirá contando como disponibles.
 
 Está fijado tal cual en
-`tests/test_ncf_alerts.py::TestNcfAlerts::test_the_next_active_sequence_is_used_on_its_own`,
+`l10n_do_ncf_tests/tests/test_ncf_alerts.py::TestNcfAlerts::test_the_next_active_sequence_is_used_on_its_own`,
 que hoy describe el comportamiento actual: con una secuencia 1-2 y otra
 101-200, la factura sale con `B0100000101`.
 
