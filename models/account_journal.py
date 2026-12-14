@@ -22,6 +22,11 @@ TIPO_BIENES_606 = [
     ('11', '11 - Gastos de seguros'),
 ]
 
+# Tipos 606 que son bienes (activos fijos, costo de venta, adquisición de
+# activos). El resto, o el 02 que mezcla ambos, se reporta como servicio: es lo
+# que hacía el reporte antes de exigir el desglose.
+TIPO_606_BIENES = ('04', '09', '10')
+
 
 class AccountJournal(models.Model):
     _inherit = 'account.journal'

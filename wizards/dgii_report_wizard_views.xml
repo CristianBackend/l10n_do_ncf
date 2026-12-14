@@ -39,6 +39,13 @@
                         <field name="pending_message" nolabel="1" readonly="1" class="d-block mt-2"/>
                     </div>
 
+                    <div class="alert alert-info mb-3" role="status" invisible="not review_message">
+                        <strong>Revisar (se aplicó el valor por defecto).</strong>
+                        El archivo está completo, pero a estas facturas les faltaba un dato y se
+                        les aplicó el valor de siempre. Confírmelas antes de enviar.
+                        <field name="review_message" nolabel="1" readonly="1" class="d-block mt-2"/>
+                    </div>
+
                     <group string="Resumen del Reporte">
                         <group>
                             <field name="file_name" string="Archivo" readonly="1"/>

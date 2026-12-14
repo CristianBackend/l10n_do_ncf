@@ -10,6 +10,7 @@ from datetime import date
 import re
 import logging
 
+from .account_journal import TIPO_606_BIENES
 from .dgii_609_codes import (
     DETALLE_SERVICIO as DETALLE_SERVICIO_609,
     TIPO_SERVICIO as TIPO_SERVICIO_609,
@@ -406,7 +407,8 @@ class AccountMove(models.Model):
     # =========================================
     # Tipo de ingresos: el mismo dato para el e-CF (TipoIngresos, Formato e-CF
     # v1.0, pág. 7, campo 8) y el 607 (Norma General 07-2018, Anexo B, casilla
-    # 5). Sin valor por defecto: si falta, el 607 lo marca como pendiente.
+    # 5). Una factura de venta nace con 01 (editable). Si una factura vieja no lo
+    # trae, el 607 aplica 01 y la lista en "Revisar", no la deja pendiente.
     l10n_do_ncf_is_electronic = fields.Boolean(related='l10n_do_ncf_type_id.is_electronic')
 
     l10n_do_ecf_income_type = fields.Selection(
@@ -420,6 +422,10 @@ class AccountMove(models.Model):
         ],
         string='Tipo de ingreso',
     )
+    l10n_do_income_type_auto = fields.Boolean(
+        string='Tipo de ingreso puesto por defecto', copy=False, readonly=True,
+        help='La migración le puso el tipo de ingreso 01 a una factura confirmada que no '
+             'lo tenía. El asistente del 607 la lista en "Revisar" hasta que se edite.')
 
     # Anulación de un comprobante en papel (608, Norma General 07-2018, Anexo C).
     l10n_do_annulment_type = fields.Selection(
@@ -737,6 +743,9 @@ class AccountMove(models.Model):
     # PROTECCIÓN FISCAL EN WRITE
     # =========================================
     def write(self, vals):
+        if ('l10n_do_ecf_income_type' in vals and 'l10n_do_income_type_auto' not in vals
+                and not self.env.context.get('l10n_do_keep_income_auto')):
+            vals = dict(vals, l10n_do_income_type_auto=False)
         protected_fields = {
             'l10n_do_ncf_type_id',
             'l10n_do_ncf_required',
@@ -794,6 +803,9 @@ class AccountMove(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             self._l10n_do_debit_vals_from_std(vals)
+            move_type = vals.get('move_type') or self.env.context.get('default_move_type')
+            if move_type == 'out_invoice' and 'l10n_do_ecf_income_type' not in vals:
+                vals['l10n_do_ecf_income_type'] = '1'
         moves = super().create(vals_list)
         moves._l10n_do_fill_debit_ncf_origin()
         explicit = self.browse([move.id for move, vals in zip(moves, vals_list)
@@ -965,6 +977,31 @@ class AccountMove(models.Model):
                     bienes += line.price_subtotal
             move.l10n_do_606_monto_bienes = bienes
             move.l10n_do_606_monto_servicios = servicios
+
+    def _l10n_do_606_split_fallback(self):
+        """Bienes y servicios de la factura de compra, sin dejar líneas fuera.
+
+        Devuelve (bienes, servicios, lineas_por_defecto), en la moneda de la
+        factura. Con producto, manda su tipo. Sin producto: el "Tipo 606" de la
+        cuenta de gasto si lo tiene (activos fijos, costo de venta y adquisición
+        de activos son bienes; el resto, servicios) y, si no, servicio, que es
+        lo que hacía el reporte antes de exigir el desglose y la DGII ya aceptó. Las líneas que no tienen producto se devuelven para que el
+        asistente las muestre en "Revisar".
+        """
+        self.ensure_one()
+        bienes = servicios = 0.0
+        por_defecto = self.env['account.move.line']
+        for line in self.invoice_line_ids.filtered(lambda l: l.display_type == 'product'):
+            if line.product_id:
+                es_bien = line.product_id.type != 'service'
+            else:
+                por_defecto |= line
+                es_bien = line.account_id.l10n_do_606_expense_type in TIPO_606_BIENES
+            if es_bien:
+                bienes += line.price_subtotal
+            else:
+                servicios += line.price_subtotal
+        return bienes, servicios, por_defecto
 
     @api.depends('l10n_do_fiscal_type', 'line_ids.tax_line_id', 'line_ids.amount_currency')
     def _compute_606_itbis_costo(self):
