@@ -75,6 +75,10 @@ class DgiiReportWizard(models.TransientModel):
     ir17_total = fields.Monetary(string='Total a Pagar DGII', readonly=True, currency_field='currency_id')
 
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
+    review_message = fields.Text(
+        string='Revisar (se aplicó el valor por defecto)', readonly=True,
+        help='Facturas a las que les faltaba un dato y se les aplicó el valor por defecto '
+             'de siempre. El archivo está completo; conviene confirmarlas.')
     pending_message = fields.Text(
         string='Pendientes de completar', readonly=True,
         help='Datos que faltan en las facturas del reporte. Se dejaron vacíos (no se '
@@ -289,6 +293,13 @@ class DgiiReportWizard(models.TransientModel):
         pending.append('%s: %s' % (move.l10n_do_ncf_number or move.l10n_do_vendor_ncf
                                    or move.ref or move.name, message))
 
+    @staticmethod
+    def _review(review, move, message):
+        """Anota un dato que faltaba y se completó con el valor por defecto de
+        siempre: el archivo sale completo y el contador lo revisa aparte."""
+        review.append('%s: %s' % (move.l10n_do_ncf_number or move.l10n_do_vendor_ncf
+                                  or move.ref or move.name, message))
+
     def _606_tipo_bienes(self, inv):
         """Tipo de bienes y servicios del 606 (Anexo A, casilla 3), o '' si no
         se sabe: el de la factura, o el "Tipo 606" de la cuenta de gasto si
@@ -351,6 +362,7 @@ class DgiiReportWizard(models.TransientModel):
 
         lines = []
         pending = []
+        review = []
         total_monto = 0.0
         total_itbis = 0.0
         total_itbis_ret = 0.0
@@ -433,12 +445,19 @@ class DgiiReportWizard(models.TransientModel):
             monto_servicios = abs(self._to_dop(inv, inv.l10n_do_606_monto_servicios or 0.0))
             monto_bienes = abs(self._to_dop(inv, inv.l10n_do_606_monto_bienes or 0.0))
             # Bienes y servicios salen del tipo de producto de cada línea (o de lo
-            # que se escriba a mano). Si no cubren el monto de la factura, una
-            # línea no tiene producto y no se supone que sea un servicio.
+            # que se escriba a mano). Si no cubren el monto de la factura, hay
+            # líneas sin producto (facturas viejas, o registradas sin producto):
+            # no bloquean ni quedan pendientes. Van por el "Tipo 606" de su
+            # cuenta de gasto y, sin él, como servicio; se listan en "Revisar".
             base_dop = abs(self._to_dop(inv, inv.amount_untaxed or 0.0))
             if abs(round(monto_bienes + monto_servicios - base_dop, 2)) > 0.01:
-                self._pending(pending, inv, _(
-                    'hay líneas sin producto: indique los montos de bienes y de servicios'))
+                bienes, servicios, sin_producto = inv._l10n_do_606_split_fallback()
+                monto_bienes = abs(self._to_dop(inv, bienes))
+                monto_servicios = abs(self._to_dop(inv, servicios))
+                if sin_producto:
+                    self._review(review, inv, _(
+                        'líneas sin producto clasificadas como bienes o servicios por el '
+                        '"Tipo 606" de su cuenta de gasto o, sin él, como servicio'))
 
             # Columna 10: Monto total (base imponible)
             monto_total = monto_bienes + monto_servicios
@@ -554,6 +573,7 @@ class DgiiReportWizard(models.TransientModel):
         self.total_itbis = total_itbis
         self.total_itbis_retenido = total_itbis_ret
         self.total_isr_retenido = total_isr_ret
+        self.review_message = '\n'.join(review) or False
         self.pending_message = '\n'.join(pending) or False
 
         return self._return_wizard()
@@ -591,6 +611,7 @@ class DgiiReportWizard(models.TransientModel):
 
         lines = []
         pending = []
+        review = []
         total_monto = 0.0
         total_itbis = 0.0
 
@@ -647,7 +668,13 @@ class DgiiReportWizard(models.TransientModel):
             # sobre "01 - Ingresos por ...", es decir "1". Lo mismo aquí.
             tipo_ingreso = income or ''
             if not tipo_ingreso:
-                self._pending(pending, inv, _('falta el tipo de ingreso'))
+                # Factura vieja sin el dato: no bloquea. 01, como siempre se
+                # reportó, y se lista en "Revisar".
+                tipo_ingreso = '1'
+                self._review(review, inv, _('sin tipo de ingreso: se aplicó 01'))
+            elif inv.l10n_do_income_type_auto and not is_note:
+                self._review(review, inv, _(
+                    'el tipo de ingreso 01 lo puso la actualización (no lo tenía)'))
 
             # Columna 6: Fecha del comprobante
             fecha_comprobante = self._format_date(inv.invoice_date)
@@ -746,6 +773,7 @@ class DgiiReportWizard(models.TransientModel):
         self.record_count = len(invoices)
         self.total_amount = total_monto
         self.total_itbis = total_itbis
+        self.review_message = '\n'.join(review) or False
         self.pending_message = '\n'.join(pending) or False
 
         return self._return_wizard()
@@ -1102,5 +1130,6 @@ class DgiiReportWizard(models.TransientModel):
             'ir17_total_itbis': 0,
             'ir17_total': 0,
             'pending_message': False,
+            'review_message': False,
         })
         return self._return_wizard()
