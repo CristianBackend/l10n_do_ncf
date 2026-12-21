@@ -61,6 +61,20 @@
                         </div>
                     </div>
 
+                    <div class="col-12 col-lg-6 o_setting_box" id="ncf_606_retention">
+                        <div class="o_setting_left_pane"/>
+                        <div class="o_setting_right_pane">
+                            <span class="o_form_label">Retenciones en el 606</span>
+                            <div class="text-muted">Las facturas anteriores a esta fecha ya salieron con su retención en el 606 de su mes y no se vuelven a declarar al pagarlas.</div>
+                            <div class="content-group">
+                                <div class="row mt16">
+                                    <label for="l10n_do_606_retention_cutoff" class="col-lg-4"/>
+                                    <field name="l10n_do_606_retention_cutoff" class="col-lg-4"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="col-12 col-lg-6 o_setting_box" id="ncf_journals"
                          title="Diarios Fiscales">
                         <div class="o_setting_left_pane"/>
