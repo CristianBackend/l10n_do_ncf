@@ -39,8 +39,8 @@
                             </div>
                         </div>
                     </setting>
-                    <setting id="ncf_606_retention" string="Retenciones en el 606"
-                             help="Las facturas anteriores a esta fecha ya salieron con su retención en el 606 de su mes y no se vuelven a declarar al pagarlas.">
+                    <setting id="ncf_606_retention" string="Retenciones en el 606 y el IR-17"
+                             help="Las facturas anteriores a esta fecha ya salieron con su retención en el 606 y el IR-17 de su mes y no se vuelven a declarar al pagarlas.">
                         <div class="content-group">
                             <div class="row mt16">
                                 <label for="l10n_do_606_retention_cutoff" class="col-lg-4"/>
