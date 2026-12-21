@@ -314,8 +314,11 @@ class DgiiReportWizard(models.TransientModel):
     def _606_retentions_from_earlier_months(self):
         """Facturas de meses anteriores con retención que se terminaron de
         pagar en este período: se declararon sin retención en su mes y van de
-        nuevo, ya con la retención y la fecha de pago."""
-        candidates = self.env['account.move'].search([
+        nuevo, ya con la retención y la fecha de pago. Las anteriores al corte
+        de la compañía ya salieron con la retención y no se repiten."""
+        cutoff = self.company_id.l10n_do_606_retention_cutoff
+        since = [('invoice_date', '>=', cutoff)] if cutoff else []
+        candidates = self.env['account.move'].search(since + [
             ('company_id', '=', self.company_id.id),
             ('move_type', 'in', ('in_invoice', 'in_refund')),
             ('state', '=', 'posted'),
@@ -332,6 +335,12 @@ class DgiiReportWizard(models.TransientModel):
                 (paid.year, paid.month) > (move.invoice_date.year, move.invoice_date.month))
 
         return candidates.filtered(paid_now)
+
+    def _606_before_retention_cutoff(self, inv):
+        """True si la factura es anterior al corte: su mes ya se declaró con
+        la regla anterior (retención en el mes de la factura)."""
+        cutoff = self.company_id.l10n_do_606_retention_cutoff
+        return bool(cutoff and inv.invoice_date and inv.invoice_date < cutoff)
 
     # =========================================
     # ACCIÓN PRINCIPAL
@@ -545,8 +554,13 @@ class DgiiReportWizard(models.TransientModel):
             # La retención se declara en el mes del pago. Si al cierre del
             # período no se ha pagado, la factura va sin retención ni fecha de
             # pago, y vuelve a salir en el 606 del mes en que se pague.
-            if (itbis_retenido or tipo_retencion_isr or isr_retenido) and (
-                    not paid_on or paid_on > self.date_to):
+            has_retention = itbis_retenido or tipo_retencion_isr or isr_retenido
+            if self._606_before_retention_cutoff(inv):
+                # Como se declaró: con la retención en su mes.
+                if has_retention and not fecha_pago:
+                    self._pending(pending, inv, _(
+                        'tiene retenciones pero no fecha de pago (casilla 7): registre el pago'))
+            elif has_retention and (not paid_on or paid_on > self.date_to):
                 itbis_retenido = isr_retenido = 0.0
                 tipo_retencion_isr = fecha_pago = ''
                 manual = any((inv.l10n_do_payment_cash, inv.l10n_do_payment_bank,

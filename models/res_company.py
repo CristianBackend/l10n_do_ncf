@@ -25,6 +25,13 @@ class ResCompany(models.Model):
         help='Diario de ventas por defecto para facturas fiscales'
     )
     
+    l10n_do_606_retention_cutoff = fields.Date(
+        string='Corte de retenciones del 606',
+        help='Las facturas de proveedor con fecha anterior ya salieron en el 606 de su mes '
+             'con la retención, y no vuelven a declararse en el mes del pago. Desde esta '
+             'fecha, la retención se declara en el mes del pago. Se guarda sola al '
+             'actualizar el módulo; vacía, la regla aplica a todas las facturas.')
+
     l10n_do_informal_vendor_journal_id = fields.Many2one(
         'account.journal',
         string='Diario Compras Informales',
@@ -115,6 +122,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.l10n_do_informal_vendor_journal_id',
         readonly=False
     )
+    l10n_do_606_retention_cutoff = fields.Date(
+        related='company_id.l10n_do_606_retention_cutoff', readonly=False)
     l10n_do_informal_retention_tax_ids = fields.Many2many(
         related='company_id.l10n_do_informal_retention_tax_ids', readonly=False)
     l10n_do_exterior_retention_tax_ids = fields.Many2many(
