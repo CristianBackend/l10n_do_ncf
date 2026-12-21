@@ -26,7 +26,7 @@ Módulo de localización dominicana para Odoo 19 que implementa la gestión comp
 - ✅ **607** - Ventas de Bienes y Servicios
 - ✅ **608** - Comprobantes Anulados
 - ✅ **609** - Pagos al Exterior
-- ✅ **IR-17** - Resumen de Retenciones
+- ✅ **IR-17** - Resumen de Retenciones de ISR (el ITBIS retenido va en el IT-1)
 
 Todos los reportes cumplen con la **Norma General 07-2018** y actualizaciones posteriores.
 

@@ -60,7 +60,6 @@
                     <group string="Detalle de Retenciones" attrs="{'invisible': [('report_type', '!=', 'ir17')]}">
                         <group>
                             <field name="ir17_total_isr" string="Retencion ISR"/>
-                            <field name="ir17_total_itbis" string="Retencion ITBIS"/>
                         </group>
                         <group>
                             <field name="ir17_total" string="TOTAL A PAGAR DGII" class="fw-bold text-primary"/>

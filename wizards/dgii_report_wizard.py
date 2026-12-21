@@ -39,7 +39,7 @@ class DgiiReportWizard(models.TransientModel):
         ('607', '607 - Ventas de Bienes y Servicios'),
         ('608', '608 - Comprobantes Anulados'),
         ('609', '609 - Pagos al Exterior'),
-        ('ir17', 'IR-17 - Resumen de Retenciones'),
+        ('ir17', 'IR-17 - Resumen de Retenciones de ISR'),
     ], string='Tipo de Reporte', required=True, default='606')
 
     date_from = fields.Date(
@@ -71,7 +71,6 @@ class DgiiReportWizard(models.TransientModel):
 
     # IR-17
     ir17_total_isr = fields.Monetary(string='Total Retención ISR', readonly=True, currency_field='currency_id')
-    ir17_total_itbis = fields.Monetary(string='Total Retención ITBIS', readonly=True, currency_field='currency_id')
     ir17_total = fields.Monetary(string='Total a Pagar DGII', readonly=True, currency_field='currency_id')
 
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
@@ -1041,55 +1040,67 @@ class DgiiReportWizard(models.TransientModel):
     # REPORTE IR-17 - RESUMEN RETENCIONES
     # =========================================
 
-    def _generate_ir17(self):
+    def _ir17_invoices(self):
+        """Compras con retención de ISR que toca declarar en el período.
+
+        Igual que en el 606, la retención va en el mes en que se paga la
+        factura; las anteriores al corte de la compañía van en el mes de la
+        factura, que es como ya se declararon.
         """
-        Generar resumen IR-17 de Retenciones
-        Formato interno para control (no es archivo DGII oficial)
-        Todos los montos se convierten a DOP usando la tasa de la fecha de la factura.
-        """
-        invoices = self.env['account.move'].search([
+        def isr(move):
+            return (move.l10n_do_total_isr_retention or move.l10n_do_isr_retenido or 0) > 0
+
+        def due(move):
+            if self._606_before_retention_cutoff(move):
+                return True
+            paid_on = move._l10n_do_606_payment_date()
+            return bool(paid_on) and paid_on <= self.date_to
+
+        of_period = self.env['account.move'].search([
             ('company_id', '=', self.company_id.id),
             ('move_type', '=', 'in_invoice'),  # Solo facturas, NO notas de crédito de proveedor
             ('state', '=', 'posted'),
             ('invoice_date', '>=', self.date_from),
             ('invoice_date', '<=', self.date_to),
-        ], order='invoice_date')
+        ]).filtered(lambda m: isr(m) and due(m))
+        earlier = self._606_retentions_from_earlier_months().filtered(
+            lambda m: m.move_type == 'in_invoice' and isr(m))
+        return (earlier | of_period).sorted(lambda m: (m.invoice_date, m.id))
 
-        # Filtrar solo las que tienen retenciones
-        invoices_ret = invoices.filtered(
-            lambda i: (i.l10n_do_total_isr_retention or 0) > 0 or
-                      (i.l10n_do_total_itbis_retention or 0) > 0 or
-                      (i.l10n_do_isr_retenido or 0) > 0 or
-                      (i.l10n_do_itbis_retenido or 0) > 0
-        )
+    def _generate_ir17(self):
+        """
+        Generar resumen IR-17 de Retenciones de ISR
+        Formato interno para control (no es archivo DGII oficial).
+        El ITBIS retenido no va aquí: se declara en el IT-1.
+        Todos los montos se convierten a DOP usando la tasa de la fecha de la factura.
+        """
+        invoices_ret = self._ir17_invoices()
 
         if not invoices_ret:
-            raise UserError(_('No hay facturas con retenciones en el período seleccionado.'))
+            raise UserError(_(
+                'No hay facturas con retenciones de ISR que declarar en el período: '
+                'se declaran en el mes en que se pagan.'))
 
         lines = []
         total_isr = 0.0
-        total_itbis = 0.0
         rnc = self._clean_rnc(self.company_id.vat)
         period = self.date_from.strftime('%Y%m')
 
         # Encabezado estilo tabla
         lines.append('=' * 120)
-        lines.append(f'RESUMEN IR-17 - RETENCIONES DEL PERÍODO {period}')
+        lines.append(f'RESUMEN IR-17 - RETENCIONES DE ISR DEL PERÍODO {period}')
         lines.append(f'Empresa: {self.company_id.name}')
         lines.append(f'RNC: {rnc}')
         lines.append('=' * 120)
         lines.append('')
-        lines.append('RNC Proveedor    | Proveedor                        | NCF           | Fecha      | Base       | ITBIS     | Ret.ISR   | Ret.ITBIS | Tipo')
+        lines.append('RNC Proveedor    | Proveedor                        | NCF           | Fecha      | Pago       | Base       | Ret.ISR   | Tipo')
         lines.append('-' * 120)
 
         for inv in invoices_ret:
             # CONVERTIR A DOP
             isr = abs(self._to_dop(inv, inv.l10n_do_total_isr_retention or inv.l10n_do_isr_retenido or 0))
-            itbis_ret = abs(self._to_dop(inv, inv.l10n_do_total_itbis_retention or inv.l10n_do_itbis_retenido or 0))
             base = abs(self._to_dop(inv, inv.amount_untaxed))
-            itbis = abs(self._to_dop(inv, inv._l10n_do_billed_tax_amount()))
             total_isr += isr
-            total_itbis += itbis_ret
 
             tipo_ret = inv._l10n_do_isr_retention_type() or ''
             rnc_prov = self._clean_rnc(inv.partner_id.vat)
@@ -1099,23 +1110,22 @@ class DgiiReportWizard(models.TransientModel):
                 rnc_prov = self._clean_rnc(inv.l10n_do_informal_provider_cedula) or ''
 
             ncf = inv.l10n_do_vendor_ncf or inv.l10n_do_ncf_number or ''
+            paid_on = str(inv._l10n_do_606_payment_date() or '')
 
-            line = f'{rnc_prov:<16} | {inv.partner_id.name[:32]:<32} | {ncf:<13} | {inv.invoice_date} | {base:>10.2f} | {itbis:>9.2f} | {isr:>9.2f} | {itbis_ret:>9.2f} | {tipo_ret}'
+            line = f'{rnc_prov:<16} | {inv.partner_id.name[:32]:<32} | {ncf:<13} | {inv.invoice_date} | {paid_on:<10} | {base:>10.2f} | {isr:>9.2f} | {tipo_ret}'
             lines.append(line)
 
         # Resumen
         lines.extend([
             '',
             '-' * 120,
-            f'TOTALES                                                                                          | {total_isr:>9.2f} | {total_itbis:>9.2f} |',
+            f'TOTAL RETENCIÓN ISR: {total_isr:>12.2f}',
             '=' * 120,
             '',
             'RESUMEN PARA DECLARACIÓN IR-17:',
             '-' * 40,
             f'  Retención ISR:           RD$ {total_isr:,.2f}',
-            f'  Retención ITBIS:         RD$ {total_itbis:,.2f}',
-            f'  ----------------------------------------',
-            f'  TOTAL A PAGAR DGII:      RD$ {total_isr + total_itbis:,.2f}',
+            f'  TOTAL A PAGAR DGII:      RD$ {total_isr:,.2f}',
             '',
             f'  Cantidad de Facturas: {len(invoices_ret)}',
             '=' * 120,
@@ -1128,8 +1138,7 @@ class DgiiReportWizard(models.TransientModel):
         self.state = 'generated'
         self.record_count = len(invoices_ret)
         self.ir17_total_isr = total_isr
-        self.ir17_total_itbis = total_itbis
-        self.ir17_total = total_isr + total_itbis
+        self.ir17_total = total_isr
 
         return self._return_wizard()
 
@@ -1171,7 +1180,6 @@ class DgiiReportWizard(models.TransientModel):
             'total_itbis_retenido': 0,
             'total_isr_retenido': 0,
             'ir17_total_isr': 0,
-            'ir17_total_itbis': 0,
             'ir17_total': 0,
             'pending_message': False,
             'review_message': False,

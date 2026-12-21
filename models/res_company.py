@@ -26,8 +26,8 @@ class ResCompany(models.Model):
     )
     
     l10n_do_606_retention_cutoff = fields.Date(
-        string='Corte de retenciones del 606',
-        help='Las facturas de proveedor con fecha anterior ya salieron en el 606 de su mes '
+        string='Corte de retenciones (606 e IR-17)',
+        help='Las facturas de proveedor con fecha anterior ya salieron en el 606 y el IR-17 de su mes '
              'con la retención, y no vuelven a declararse en el mes del pago. Desde esta '
              'fecha, la retención se declara en el mes del pago. Se guarda sola al '
              'actualizar el módulo; vacía, la regla aplica a todas las facturas.')
