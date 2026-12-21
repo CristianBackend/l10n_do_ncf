@@ -10,7 +10,7 @@ from datetime import date
 import re
 import logging
 
-from .account_journal import TIPO_606_BIENES
+from .account_journal import TIPO_606_BIENES, TIPO_BIENES_606
 from .dgii_609_codes import (
     DETALLE_SERVICIO as DETALLE_SERVICIO_609,
     TIPO_SERVICIO as TIPO_SERVICIO_609,
@@ -492,9 +492,23 @@ class AccountMove(models.Model):
         ('10', '10 - Adquisición Activos'),
         ('11', '11 - Gastos de Seguros'),
     ], string='Tipo Gasto',
+        compute='_compute_l10n_do_expense_type', store=True, readonly=False, precompute=True,
         help='Tipo de bienes y servicios comprados del 606 (Norma General 07-2018, '
              'Anexo A, casilla 3). Si se deja vacío, se toma de la cuenta de gasto de '
              'las líneas (campo "Tipo 606" de la cuenta).')
+
+    @api.depends('partner_id', 'move_type')
+    def _compute_l10n_do_expense_type(self):
+        """Propone el tipo de gasto del contacto en las compras en borrador.
+
+        Solo reemplaza cuando el proveedor tiene uno: lo escrito a mano se
+        conserva mientras no se cambie de proveedor.
+        """
+        for move in self:
+            default = False
+            if move.state == 'draft' and move.move_type in ('in_invoice', 'in_refund'):
+                default = move.partner_id.commercial_partner_id.l10n_do_expense_type
+            move.l10n_do_expense_type = default or move.l10n_do_expense_type
 
     l10n_do_purchase_type = fields.Selection([
         ('01', '01 - Gastos personal'),
@@ -1160,6 +1174,25 @@ class AccountMove(models.Model):
         if residual:
             amounts['04'] = amounts.get('04', 0.0) + residual
         return amounts, unknown
+
+    def _l10n_do_606_settlements(self):
+        """Asientos conciliados con lo que se le debe al proveedor (pagos,
+        asientos y notas de crédito)."""
+        self.ensure_one()
+        lines = self.line_ids.filtered(
+            lambda l: l.account_id.account_type in ('asset_receivable', 'liability_payable'))
+        partials = lines.matched_debit_ids | lines.matched_credit_ids
+        return ((partials.debit_move_id | partials.credit_move_id) - lines).move_id
+
+    def _l10n_do_606_payment_date(self):
+        """Fecha en que se terminó de pagar la factura, o False si no está
+        pagada o se saldó solo con notas de crédito."""
+        self.ensure_one()
+        if self.payment_state not in ('paid', 'in_payment'):
+            return False
+        dates = self._l10n_do_606_settlements().filtered(
+            lambda m: not m.is_invoice(include_receipts=True)).mapped('date')
+        return max(dates) if dates else False
 
     def _l10n_do_payment_form_code(self):
         """Forma de pago del 606 (un código), o False si no se puede saber.
