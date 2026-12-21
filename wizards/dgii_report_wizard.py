@@ -311,6 +311,28 @@ class DgiiReportWizard(models.TransientModel):
             lambda l: l.display_type == 'product').mapped('account_id.l10n_do_606_expense_type'))
         return codes.pop() if len(codes) == 1 and False not in codes else ''
 
+    def _606_retentions_from_earlier_months(self):
+        """Facturas de meses anteriores con retención que se terminaron de
+        pagar en este período: se declararon sin retención en su mes y van de
+        nuevo, ya con la retención y la fecha de pago."""
+        candidates = self.env['account.move'].search([
+            ('company_id', '=', self.company_id.id),
+            ('move_type', 'in', ('in_invoice', 'in_refund')),
+            ('state', '=', 'posted'),
+            ('invoice_date', '<', self.date_from),
+            ('payment_state', 'in', ('paid', 'in_payment')),
+            '|', '|', '|',
+            ('l10n_do_itbis_retenido', '>', 0), ('l10n_do_isr_retenido', '>', 0),
+            ('l10n_do_total_itbis_retention', '>', 0), ('l10n_do_total_isr_retention', '>', 0),
+        ], order='invoice_date, id')
+
+        def paid_now(move):
+            paid = move._l10n_do_606_payment_date()
+            return bool(paid) and self.date_from <= paid <= self.date_to and (
+                (paid.year, paid.month) > (move.invoice_date.year, move.invoice_date.month))
+
+        return candidates.filtered(paid_now)
+
     # =========================================
     # ACCIÓN PRINCIPAL
     # =========================================
@@ -352,6 +374,7 @@ class DgiiReportWizard(models.TransientModel):
             ('invoice_date', '>=', self.date_from),
             ('invoice_date', '<=', self.date_to),
         ], order='invoice_date')
+        all_invoices |= self._606_retentions_from_earlier_months()
         invoices = all_invoices.filtered(
             lambda i: i.l10n_do_fiscal_type == 'exterior'
             or not i.partner_id.country_id or i.partner_id.country_id.code == 'DO'
@@ -435,11 +458,8 @@ class DgiiReportWizard(models.TransientModel):
 
             # Columna 7: Fecha de pago
             # Nunca la fecha de la factura: si no hay pago, va vacía.
-            fecha_pago = ''
-            if inv.payment_state in ('paid', 'in_payment'):
-                payments = inv._get_reconciled_payments()
-                if payments:
-                    fecha_pago = self._format_date(max(p.date for p in payments))
+            paid_on = inv._l10n_do_606_payment_date()
+            fecha_pago = self._format_date(paid_on)
 
             # Columnas 8-9: Monto bienes y servicios (CONVERTIDOS A DOP)
             monto_servicios = abs(self._to_dop(inv, inv.l10n_do_606_monto_servicios or 0.0))
@@ -522,12 +542,22 @@ class DgiiReportWizard(models.TransientModel):
                     'no se puede saber la forma de pago: configure "Forma de pago DGII" '
                     'en el diario del pago'))
 
-            # Instructivo 606 (julio 2025), casillas 12, 17 y 18: con ITBIS
-            # retenido, tipo o monto de retención de ISR, la fecha de pago
-            # (casilla 7) es obligatoria.
-            if not fecha_pago and (itbis_retenido or tipo_retencion_isr or isr_retenido):
-                self._pending(pending, inv, _(
-                    'tiene retenciones pero no fecha de pago (casilla 7): registre el pago'))
+            # La retención se declara en el mes del pago. Si al cierre del
+            # período no se ha pagado, la factura va sin retención ni fecha de
+            # pago, y vuelve a salir en el 606 del mes en que se pague.
+            if (itbis_retenido or tipo_retencion_isr or isr_retenido) and (
+                    not paid_on or paid_on > self.date_to):
+                itbis_retenido = isr_retenido = 0.0
+                tipo_retencion_isr = fecha_pago = ''
+                manual = any((inv.l10n_do_payment_cash, inv.l10n_do_payment_bank,
+                              inv.l10n_do_payment_card, inv.l10n_do_payment_credit,
+                              inv.l10n_do_payment_swap, inv.l10n_do_payment_other))
+                if not manual and not any(
+                        m.date <= self.date_to for m in inv._l10n_do_606_settlements()):
+                    forma_pago = '04'
+                self._review(review, inv, _(
+                    'retención no declarada: no está pagada al cierre del período; saldrá '
+                    'en el 606 del mes del pago'))
 
             # Acumuladores: una nota de crédito resta (herramienta 606 2025,
             # CalcularMontoTotal).

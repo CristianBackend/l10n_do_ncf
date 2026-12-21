@@ -7,6 +7,8 @@ import unicodedata
 from datetime import datetime
 import logging
 
+from .account_journal import TIPO_BIENES_606
+
 _logger = logging.getLogger(__name__)
 
 # URL de la API pública de DGII
@@ -70,6 +72,11 @@ ACTIVITY_FINAL_CONSUMER_DEFAULT = [
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
+
+    l10n_do_expense_type = fields.Selection(
+        TIPO_BIENES_606, string='Tipo de gasto (606)',
+        help='Se propone como "Tipo Gasto" en las facturas de este proveedor. '
+             'Se puede cambiar en cada factura.')
 
     l10n_do_dgii_tax_payer_type = fields.Selection([
         ('taxpayer', 'Contribuyente'),

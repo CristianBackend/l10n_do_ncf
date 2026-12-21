@@ -41,6 +41,7 @@
                             <field name="l10n_do_dgii_tax_payer_type" string="Tipo"/>
                             <field name="l10n_do_is_informal_supplier"/>
                             <field name="l10n_do_609_related_party"/>
+                            <field name="l10n_do_expense_type" attrs="{'invisible': [('parent_id', '!=', False), ('is_company', '=', False)]}"/>
                             <field name="l10n_do_dgii_status" string="Estado DGII" readonly="1" attrs="{'invisible': [('l10n_do_rnc_validated', '=', False)]}"/>
                         </group>
                         <group string="Detalles DGII" attrs="{'invisible': [('l10n_do_rnc_validated', '=', False)]}">
