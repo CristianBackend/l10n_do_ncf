@@ -18,6 +18,14 @@
                         <field name="dgii_itbis_zero_type" attrs="{'invisible': [('amount', '!=', 0)]}"/>
                     </group>
                 </group>
+                <group string="Norma General 07-2007" name="dgii_norma_0707">
+                    <group>
+                        <field name="l10n_do_norma_0707"/>
+                        <field name="l10n_do_0707_base" attrs="{'invisible': [('l10n_do_norma_0707', '=', False)]}"/>
+                        <field name="l10n_do_0707_rate" attrs="{'invisible': [('l10n_do_norma_0707', '=', False)]}"/>
+                        <field name="l10n_do_0707_pending" attrs="{'invisible': [('l10n_do_norma_0707', '=', False)]}"/>
+                    </group>
+                </group>
             </xpath>
         </field>
     </record>

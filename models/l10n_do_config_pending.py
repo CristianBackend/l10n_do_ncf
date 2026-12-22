@@ -22,7 +22,18 @@ class ResCompany(models.Model):
             ('amount_type', '=', 'percent'),
             ('amount', '>', 0),
             ('dgii_tax_kind', '=', False),
+            ('l10n_do_norma_0707', '=', False),
         ]).filtered(lambda t: t.amount not in (18.0, 16.0))
+
+    def _l10n_do_pending_taxes_0707(self):
+        """Impuestos marcados como Norma 07-07 por la configuración automática
+        que el contador aún no ha confirmado."""
+        self.ensure_one()
+        return self.env['account.tax'].search([
+            ('company_id', '=', self.id),
+            ('l10n_do_norma_0707', '=', True),
+            ('l10n_do_0707_pending', '=', True),
+        ])
 
     def _l10n_do_pending_taxes_zero(self):
         """Impuestos al 0 % sin "Tipo ITBIS 0 %": el e-CF no sabe si son tasa
@@ -133,6 +144,7 @@ class ResCompany(models.Model):
 
         zero = len(self._l10n_do_pending_taxes_zero())
         kind = len(self._l10n_do_pending_taxes_kind())
+        norma = len(self._l10n_do_pending_taxes_0707())
         isr_type = len(self._l10n_do_pending_taxes_isr_type())
         journals = len(self._l10n_do_pending_journals())
         accounts = len(self._l10n_do_pending_accounts())
@@ -145,6 +157,12 @@ class ResCompany(models.Model):
                   'Sin eso no se puede emitir el e-CF.'),
                 _('%s impuestos de 0 %% no indican si son Exentos o tasa cero. '
                   'Sin eso no se puede emitir el e-CF.'))),
+            ('taxes_0707', 'warning', norma, text(
+                norma,
+                _('%s impuesto marcado como base reducida Norma 07-07: confirme que es '
+                  'correcto.'),
+                _('%s impuestos marcados como base reducida Norma 07-07: confirme que son '
+                  'correctos.'))),
             ('taxes_kind', 'warning', kind, text(
                 kind,
                 _('%s impuesto sin clasificar para el 606 y el 607.'),
@@ -185,6 +203,8 @@ class ResCompany(models.Model):
         lists = {
             'taxes_kind': ('account.tax', _('Impuestos sin clase DGII'),
                            self._l10n_do_pending_taxes_kind()),
+            'taxes_0707': ('account.tax', _('Impuestos Norma 07-07 por confirmar'),
+                           self._l10n_do_pending_taxes_0707()),
             'taxes_zero': ('account.tax', _('Impuestos de 0 % sin indicador'),
                            self._l10n_do_pending_taxes_zero()),
             'taxes_isr_type': ('account.tax', _('Retenciones de ISR sin tipo (606, casilla 17)'),

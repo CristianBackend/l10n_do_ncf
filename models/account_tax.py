@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import models, fields, api
+from odoo import models, fields, api, tools, _
+from odoo.exceptions import ValidationError
 
 class AccountTax(models.Model):
     _inherit = 'account.tax'
@@ -60,6 +61,62 @@ class AccountTax(models.Model):
        help='Solo aplica a impuestos con tasa 0 %. Distingue una operación '
             'gravada a tasa cero de una exenta: en el e-CF son indicadores '
             'de facturación distintos (3 = ITBIS 0 %, 4 = Exento).')
+
+    # Norma General 07-2007, art. 4 (construcción con materiales): el ITBIS se
+    # aplica solo sobre una parte del monto (dirección técnica, o el porcentaje
+    # cobrado en un contrato de administración). En Odoo el impuesto es un
+    # porcentaje sobre el total (18 % sobre el 10 % = 1.8 %); en el e-CF cada
+    # línea sale como dos ítems, gravado y exento. Se marca aquí de forma
+    # explícita: nunca se deduce del porcentaje al emitir.
+    l10n_do_norma_0707 = fields.Boolean(
+        string='Base reducida Norma 07-07',
+        help='El ITBIS se calcula sobre una parte del monto (Norma General 07-2007, '
+             'art. 4). En el e-CF cada línea con este impuesto sale como un ítem '
+             'gravado y otro exento.')
+    l10n_do_0707_base = fields.Float(
+        string='Base gravada (%)', default=10.0,
+        help='Parte del monto de la línea que lleva ITBIS.')
+    l10n_do_0707_rate = fields.Selection(
+        [('18', '18 %'), ('16', '16 %')], string='Tasa real de ITBIS', default='18')
+    l10n_do_0707_pending = fields.Boolean(
+        string='Pendiente de confirmar',
+        help='Lo marcó la configuración automática. El contador debe revisarlo y '
+             'quitar esta casilla.')
+    # La configuración automática marca cada impuesto una sola vez: si el
+    # contador le quita la marca, no vuelve a ponerla.
+    l10n_do_0707_detected = fields.Boolean(copy=False)
+
+    @api.constrains('l10n_do_norma_0707', 'l10n_do_0707_base', 'l10n_do_0707_rate',
+                    'amount', 'amount_type')
+    def _check_l10n_do_norma_0707(self):
+        for tax in self.filtered('l10n_do_norma_0707'):
+            if tax.amount_type != 'percent':
+                raise ValidationError(_(
+                    'El impuesto "%s" con base reducida Norma 07-07 debe ser un porcentaje.',
+                    tax.name))
+            if not 0 < tax.l10n_do_0707_base < 100 or not tax.l10n_do_0707_rate:
+                raise ValidationError(_(
+                    'El impuesto "%s" necesita una base gravada entre 0 y 100 %% y la tasa '
+                    'real de ITBIS (18 o 16).', tax.name))
+            expected = int(tax.l10n_do_0707_rate) * tax.l10n_do_0707_base / 100.0
+            if tools.float_compare(tax.amount, expected, precision_digits=4) != 0:
+                raise ValidationError(_(
+                    'El impuesto "%(name)s" es del %(amount)s %%, pero el %(rate)s %% sobre el '
+                    '%(base)s %% del monto es %(expected)s %%. Deben coincidir para que el e-CF '
+                    'cuadre con la factura.', name=tax.name, amount=tax.amount,
+                    rate=tax.l10n_do_0707_rate, base=round(tax.l10n_do_0707_base, 4),
+                    expected=round(expected, 4)))
+
+    @api.onchange('l10n_do_norma_0707')
+    def _onchange_l10n_do_norma_0707(self):
+        if not self.l10n_do_norma_0707:
+            self.l10n_do_0707_pending = False
+            return
+        self.dgii_tax_kind = 'itbis'
+        if not self.l10n_do_0707_base:
+            self.l10n_do_0707_base = 10.0
+        if not self.l10n_do_0707_rate:
+            self.l10n_do_0707_rate = '18'
 
     def _l10n_do_retention_kind(self):
         """'itbis' o 'isr' de un impuesto de retención (o False)."""
