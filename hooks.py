@@ -41,6 +41,82 @@ VENDOR_NCF_UNIQUE_WHERE = """
 """
 
 
+# =====================================================================
+# VALORES DE LA LOCALIZACIÓN ANTERIOR
+# =====================================================================
+# Una base que viene de l10n_do_accounting ya tiene estas columnas con las
+# claves de esa localización ('cash', 'bank', 'non_payer'...). Los campos de este
+# módulo usan otras claves y Odoo no acepta una clave que no está en la
+# selección: el cálculo de "Forma Pago" fallaba al instalar. Antes de crear los
+# campos se respalda la columna y se convierte cada valor:
+# (tabla, columna, claves de nuestro campo, equivalencia de la clave anterior).
+# Lo que no tiene equivalente queda vacío. Las claves que ya son nuestras se
+# conservan, así que se puede ejecutar más de una vez.
+LEGACY_SELECTIONS = (
+    ('account_journal', 'l10n_do_payment_form',
+     ('01', '02', '03', '05'),
+     {'cash': '01', 'bank': '02', 'card': '03', 'swap': '05'}),
+    ('res_partner', 'l10n_do_dgii_tax_payer_type',
+     ('taxpayer', 'non_taxpayer', 'final_consumer', 'special_regime', 'governmental'),
+     {'taxpayer': 'taxpayer', 'non_payer': 'non_taxpayer', 'nonprofit': 'taxpayer',
+      'governmental': 'governmental', 'special': 'special_regime',
+      'foreigner': 'non_taxpayer'}),
+)
+
+
+def legacy_backup_table(table, column):
+    return 'x_l10n_do_bk_%s_%s' % (table, column)
+
+
+def convert_legacy_selections(cr):
+    """Respalda y convierte los valores de la localización anterior.
+
+    Devuelve {(tabla, columna): (convertidos, vaciados)} solo de lo que tocó.
+    La copia (id, valor) va en x_l10n_do_bk_<tabla>_<columna> y no se
+    sobrescribe si ya existe.
+    """
+    done = {}
+    for table, column, valid, mapping in LEGACY_SELECTIONS:
+        cr.execute("""
+            SELECT data_type FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = %s AND column_name = %s
+        """, (table, column))
+        found = cr.fetchone()
+        if not found or found[0] not in ('character varying', 'text'):
+            continue
+        cr.execute('SELECT count(*) FROM "%s" WHERE "%s" IS NOT NULL AND "%s" NOT IN %%s'
+                   % (table, column, column), (valid,))
+        if not cr.fetchone()[0]:
+            continue
+        backup = legacy_backup_table(table, column)
+        cr.execute('SELECT to_regclass(%s)', (backup,))
+        if not cr.fetchone()[0]:
+            cr.execute('CREATE TABLE "%s" AS SELECT id, "%s" AS valor FROM "%s" WHERE "%s" IS NOT NULL'
+                       % (backup, column, table, column))
+        cases, params = [], [valid]
+        for old, new in mapping.items():
+            cases.append('WHEN "%s" = %%s THEN %%s' % column)
+            params += [old, new]
+        cr.execute(
+            'UPDATE "%s" SET "%s" = CASE WHEN "%s" IN %%s THEN "%s" %s ELSE NULL END '
+            'WHERE "%s" IS NOT NULL AND "%s" NOT IN %%s RETURNING "%s"'
+            % (table, column, column, column, ' '.join(cases), column, column, column),
+            params + [valid])
+        rows = cr.fetchall()
+        emptied = sum(1 for (value,) in rows if value is None)
+        done[(table, column)] = (len(rows) - emptied, emptied)
+        _logger.info(
+            'l10n_do_ncf: %s.%s: %s valores de la localizacion anterior convertidos, %s sin '
+            'equivalente (quedan vacios); copia en %s',
+            table, column, len(rows) - emptied, emptied, backup)
+    return done
+
+
+def pre_init_hook(cr):
+    """Se ejecuta antes de crear los campos del módulo."""
+    convert_legacy_selections(cr)
+
+
 def post_init_hook(cr, registry):
     """
     Hook ejecutado después de instalar el módulo.
