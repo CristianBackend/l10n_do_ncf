@@ -234,6 +234,49 @@ def ensure_export_tax(env, company):
     return tax
 
 
+# Norma General 07-2007: impuestos de "18 % sobre el 10 %" (o 16 %). Se
+# reconocen por la tasa que resulta (las plantillas tax_18_of_10 y
+# tax_18_10_total_mount de l10n_do, o los creados a mano).
+NORMA_0707_RATES = {1.8: '18', 1.6: '16'}
+
+
+def autoconfigure_norma_0707(env, company):
+    """Marca los impuestos existentes de base reducida Norma 07-07, pendientes
+    de que el contador confirme. Cada impuesto se marca una sola vez.
+
+    La tasa (1.8 o 1.6) es la condición: un impuesto con ese nombre y otra tasa
+    no cuadraría con el e-CF. Los de la plantilla l10n_do la cumplen salvo que
+    se hayan editado.
+    """
+    Tax = env['account.tax'].with_context(active_test=False)
+    taxes = Tax.search([
+        ('company_id', '=', company.id),
+        ('type_tax_use', 'in', ('sale', 'purchase')),
+        ('amount_type', '=', 'percent'),
+        ('amount', '>', 0),
+        ('amount', '<', 2),
+        ('l10n_do_0707_detected', '=', False),
+        ('l10n_do_norma_0707', '=', False),
+    ])
+    changed = 0
+    for tax in taxes:
+        rate = NORMA_0707_RATES.get(round(tax.amount, 4))
+        if not rate:
+            continue
+        tax.write({
+            'l10n_do_norma_0707': True,
+            'l10n_do_0707_base': 10.0,
+            'l10n_do_0707_rate': rate,
+            'l10n_do_0707_pending': True,
+            'l10n_do_0707_detected': True,
+            'dgii_tax_kind': 'itbis',
+        })
+        _logger.info('l10n_do_ncf: impuesto "%s" (%s) marcado como Norma 07-07 en %s',
+                     tax.name, tax.id, company.name)
+        changed += 1
+    return changed
+
+
 def autoconfigure_journals(env, company):
     """Forma de pago DGII de los diarios de efectivo, banco y tarjeta."""
     journals = env['account.journal'].with_context(active_test=False).search([
@@ -297,6 +340,7 @@ def autoconfigure(env, companies=None):
     env = env(su=True)
     for company in companies.sudo().filtered(is_dominican):
         taxes = autoconfigure_taxes(env, company)
+        autoconfigure_norma_0707(env, company)
         export = ensure_export_tax(env, company) if company.chart_template else None
         journals = autoconfigure_journals(env, company)
         accounts = autoconfigure_accounts(env, company)
