@@ -1137,8 +1137,10 @@ class AccountMove(models.Model):
                  'l10n_do_payment_credit', 'l10n_do_payment_bond', 'l10n_do_payment_swap',
                  'l10n_do_payment_other', 'payment_state', 'amount_residual')
     def _compute_forma_pago(self):
+        valid = dict(self._fields['l10n_do_forma_pago'].selection)
         for move in self:
-            move.l10n_do_forma_pago = move._l10n_do_payment_form_code()
+            code = move._l10n_do_payment_form_code()
+            move.l10n_do_forma_pago = code if code in valid else False
 
     # Formas de pago del 606/607 (instructivo 606, julio 2025, casilla 23):
     # 01 Efectivo, 02 Cheques/Transferencias/Depósito, 03 Tarjeta crédito/débito,
@@ -1154,6 +1156,9 @@ class AccountMove(models.Model):
         """
         self.ensure_one()
         amounts, unknown = {}, 0.0
+        # Un diario con una clave que no es de este campo (la de la localización
+        # anterior) cuenta como sin forma: no se adivina ni falla.
+        valid = dict(self.env['account.journal']._fields['l10n_do_payment_form'].selection)
         terms = self.line_ids.filtered(
             lambda l: l.account_id.account_type in ('asset_receivable', 'liability_payable'))
         for line in terms:
@@ -1165,7 +1170,8 @@ class AccountMove(models.Model):
                     code = '06'
                 else:
                     journal = counterpart.journal_id
-                    code = journal.l10n_do_payment_form or ('01' if journal.type == 'cash' else False)
+                    form = journal.l10n_do_payment_form
+                    code = (form if form in valid else False) or ('01' if journal.type == 'cash' else False)
                 if code:
                     amounts[code] = amounts.get(code, 0.0) + partial.amount
                 else:
