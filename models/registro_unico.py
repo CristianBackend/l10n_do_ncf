@@ -439,7 +439,7 @@ class PosOrderB12(models.Model):
         payments = self.payment_ids
         
         cash_amount = sum(payments.filtered(
-            lambda p: p.payment_method_id.is_cash_count).mapped('amount'))
+            lambda p: p.payment_method_id.type == 'cash').mapped('amount'))
         total = sum(payments.mapped('amount'))
         
         if cash_amount >= total * 0.5:

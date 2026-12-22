@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
 // Formato numérico de República Dominicana (1,234.56).
@@ -31,7 +31,7 @@ export class NcfDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({
+        this.state = proxy({
             loading: false,
             alerts: [],
             sequences: [],
@@ -55,7 +55,7 @@ export class NcfDashboard extends Component {
             ecf_can_configure: false,
         });
         // Guía "Cómo facturar e-CF": abierta hasta que el usuario la cierre.
-        this.guide = useState({ open: readGuideOpen() });
+        this.guide = proxy({ open: readGuideOpen() });
         onWillStart(async () => {
             await this.loadDashboardData();
         });

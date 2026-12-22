@@ -15,44 +15,44 @@
         scroll (ver ncf_styles.css, sección LAYOUT).
     -->
     <t t-name="l10n_do_ncf.Dashboard">
-        <div class="o_action ncfd" t-att-class="{'ncfd--ecf': state.ecf_active}">
+        <div class="o_action ncfd" t-att-class="{'ncfd--ecf': this.state.ecf_active}">
 
             <!-- ================= CABECERA (fija) ================= -->
             <header class="ncfd-header">
                 <div class="ncfd-header__main">
                     <div class="ncfd-header__icon">
-                        <i t-att-class="state.ecf_active ? 'fa fa-bolt' : 'fa fa-file-text-o'"/>
+                        <i class="oi" t-att-data-icon="this.state.ecf_active ? 'flash_on' : 'article'"/>
                     </div>
                     <div class="ncfd-header__text">
                         <h1 class="ncfd-title">
-                            <t t-if="state.ecf_active">Panel e-CF</t>
+                            <t t-if="this.state.ecf_active">Panel e-CF</t>
                             <t t-else="">Dashboard NCF</t>
                         </h1>
                         <div class="ncfd-subtitle">
-                            <t t-if="state.ecf_active">
+                            <t t-if="this.state.ecf_active">
                                 <span>Facturación electrónica</span>
-                                <span t-if="state.provider_label" class="ncfd-pill is-info" t-esc="state.provider_label"/>
-                                <span t-if="state.dgii_env_label" class="ncfd-pill"
-                                      t-att-class="envClass(state.dgii_env)"
+                                <span t-if="this.state.provider_label" class="ncfd-pill is-info" t-out="this.state.provider_label"/>
+                                <span t-if="this.state.dgii_env_label" class="ncfd-pill"
+                                      t-att-class="this.envClass(this.state.dgii_env)"
                                       title="Ambiente DGII que informa la plataforma"
-                                      t-esc="state.dgii_env_label"/>
+                                      t-out="this.state.dgii_env_label"/>
                             </t>
                             <t t-else="">
                                 <span>Comprobantes fiscales</span>
-                                <span t-if="state.current_month" class="ncfd-subtitle__sep">·</span>
-                                <span t-if="state.current_month" t-esc="state.current_month"/>
+                                <span t-if="this.state.current_month" class="ncfd-subtitle__sep">·</span>
+                                <span t-if="this.state.current_month" t-out="this.state.current_month"/>
                             </t>
                         </div>
                     </div>
                 </div>
                 <div class="ncfd-header__actions">
-                    <button class="btn btn-secondary" t-on-click="refresh" t-att-disabled="state.loading">
-                        <i class="fa fa-refresh" t-att-class="{'fa-spin': state.loading}"/>
+                    <button class="btn btn-secondary" t-on-click="this.refresh" t-att-disabled="this.state.loading">
+                        <i class="oi" data-icon="refresh" t-att-class="{'oi-spin': this.state.loading}"/>
                         <span class="ncfd-hide-sm">Actualizar</span>
                     </button>
-                    <button t-if="state.ecf_active and state.can_load_sequence"
-                            class="btn btn-primary" t-on-click="openLoadSequence">
-                        <i class="fa fa-plus"/>
+                    <button t-if="this.state.ecf_active and this.state.can_load_sequence"
+                            class="btn btn-primary" t-on-click="this.openLoadSequence">
+                        <i class="oi" data-icon="add"/>
                         <span class="ncfd-hide-sm">Cargar secuencia e-CF</span>
                     </button>
                 </div>
@@ -63,44 +63,44 @@
                 <div class="ncfd-container">
 
                     <!-- Plataforma no disponible -->
-                    <div t-if="state.ecf_active and !state.api_available" class="ncfd-banner is-warning" role="status">
-                        <i class="fa fa-plug"/>
+                    <div t-if="this.state.ecf_active and !this.state.api_available" class="ncfd-banner is-warning" role="status">
+                        <i class="oi" data-icon="power"/>
                         <div>
                             <strong>Plataforma e-CF no disponible.</strong>
-                            <span t-esc="state.api_message"/>
+                            <span t-out="this.state.api_message"/>
                         </div>
                     </div>
 
                     <!-- Compañía sin facturación electrónica lista (lo manda el conector) -->
-                    <div t-if="state.ecf_setup_issue" class="ncfd-banner is-warning ncfd-setup" role="alert">
-                        <i class="fa fa-exclamation-triangle"/>
+                    <div t-if="this.state.ecf_setup_issue" class="ncfd-banner is-warning ncfd-setup" role="alert">
+                        <i class="oi" data-icon="warning"/>
                         <div class="ncfd-setup__text">
-                            <strong t-esc="state.ecf_setup_label"/>
-                            <span t-if="state.ecf_setup_issue === 'not_enabled'">
+                            <strong t-out="this.state.ecf_setup_label"/>
+                            <span t-if="this.state.ecf_setup_issue === 'not_enabled'">
                                 Las facturas de esta compañía siguen saliendo con NCF en papel (serie B).
                             </span>
                             <span t-else="">
                                 Las facturas electrónicas quedarán pendientes de envío hasta completar la configuración.
                             </span>
-                            <span t-if="!state.ecf_can_configure" class="ncfd-muted">
+                            <span t-if="!this.state.ecf_can_configure" class="ncfd-muted">
                                 Pídaselo a un administrador.
                             </span>
                         </div>
-                        <button t-if="state.ecf_can_configure" class="btn btn-sm btn-primary" t-on-click="openEcfSetup">
+                        <button t-if="this.state.ecf_can_configure" class="btn btn-sm btn-primary" t-on-click="this.openEcfSetup">
                             Configurar facturación electrónica
                         </button>
                     </div>
 
                     <!-- Guía: cómo se factura un e-CF -->
-                    <section t-if="state.ecf_active" class="ncfd-card ncfd-guide" t-att-class="{'is-open': guide.open}">
-                        <button type="button" class="ncfd-guide__head" t-on-click="toggleGuide"
-                                t-att-aria-expanded="guide.open ? 'true' : 'false'">
-                            <i class="fa fa-question-circle"/>
+                    <section t-if="this.state.ecf_active" class="ncfd-card ncfd-guide" t-att-class="{'is-open': this.guide.open}">
+                        <button type="button" class="ncfd-guide__head" t-on-click="this.toggleGuide"
+                                t-att-aria-expanded="this.guide.open ? 'true' : 'false'">
+                            <i class="oi oi-filled" data-icon="help"/>
                             <span class="ncfd-guide__title">Cómo facturar con e-CF</span>
                             <span class="ncfd-guide__hint">4 pasos · desde Facturación, igual que siempre</span>
-                            <i class="fa ncfd-guide__chev" t-att-class="guide.open ? 'fa-chevron-up' : 'fa-chevron-down'"/>
+                            <i class="oi ncfd-guide__chev" t-att-data-icon="this.guide.open ? 'expand_less' : 'expand_more'"/>
                         </button>
-                        <t t-if="guide.open">
+                        <t t-if="this.guide.open">
                             <ol class="ncfd-guide__steps">
                                 <li>
                                     <span class="ncfd-guide__n">1</span>
@@ -133,30 +133,30 @@
                             </ol>
                             <div class="ncfd-guide__foot">
                                 <span class="ncfd-muted">Notas de crédito: desde la factura, botón “Nota de crédito” (sale <span class="ncfd-code">E34</span>).</span>
-                                <button class="btn btn-sm btn-primary" t-on-click="newInvoice">
-                                    <i class="fa fa-plus"/> Nueva factura
+                                <button class="btn btn-sm btn-primary" t-on-click="this.newInvoice">
+                                    <i class="oi" data-icon="add"/> Nueva factura
                                 </button>
                             </div>
                         </t>
                     </section>
 
                     <!-- Avisos: una sola tarjeta compacta -->
-                    <section t-if="state.alerts and state.alerts.length" class="ncfd-card ncfd-alerts">
+                    <section t-if="this.state.alerts and this.state.alerts.length" class="ncfd-card ncfd-alerts">
                         <div class="ncfd-alerts__head">
-                            <i class="fa fa-exclamation-triangle"/>
+                            <i class="oi" data-icon="warning"/>
                             <span>Avisos</span>
-                            <span class="ncfd-count" t-esc="state.alerts.length"/>
+                            <span class="ncfd-count" t-out="this.state.alerts.length"/>
                         </div>
                         <ul class="ncfd-alerts__list">
-                            <li t-foreach="alertGroups()" t-as="group" t-key="group.key"
+                            <li t-foreach="this.alertGroups()" t-as="group" t-key="group.key"
                                 class="ncfd-alert" t-att-class="'is-' + group.type">
                                 <span class="ncfd-dot"/>
-                                <strong t-esc="group.title"/>
+                                <strong t-out="group.title"/>
                                 <span class="ncfd-alert__msgs">
                                     <t t-foreach="group.messages" t-as="msg" t-key="msg_index">
                                         <a t-if="msg.model and msg.id" href="#" class="ncfd-alert__msg ncfd-alert__link"
-                                           t-on-click.prevent="() => this.openAlertRecord(msg)" t-esc="msg.text"/>
-                                        <span t-else="" class="ncfd-alert__msg" t-esc="msg.text"/>
+                                           t-on-click.prevent="() => this.openAlertRecord(msg)" t-out="msg.text"/>
+                                        <span t-else="" class="ncfd-alert__msg" t-out="msg.text"/>
                                     </t>
                                 </span>
                             </li>
@@ -164,22 +164,22 @@
                     </section>
 
                     <!-- Configuración pendiente: solo lo que no se pudo deducir solo -->
-                    <section t-if="state.config_pending and state.config_pending.length"
+                    <section t-if="this.state.config_pending and this.state.config_pending.length"
                              class="ncfd-card ncfd-alerts ncfd-config">
                         <div class="ncfd-alerts__head">
-                            <i class="fa fa-wrench"/>
+                            <i class="oi" data-icon="build"/>
                             <span>Configuración pendiente</span>
-                            <span class="ncfd-count" t-esc="configTotal()"/>
+                            <span class="ncfd-count" t-out="this.configTotal()"/>
                         </div>
                         <t t-foreach="[['danger', 'Bloquea la facturación'], ['warning', 'Afecta los reportes DGII']]"
                            t-as="block" t-key="block[0]">
-                            <div t-if="configGroups(block[0]).length" class="ncfd-config__block">
-                                <span class="ncfd-pill" t-att-class="'is-' + block[0]" t-esc="block[1]"/>
+                            <div t-if="this.configGroups(block[0]).length" class="ncfd-config__block">
+                                <span class="ncfd-pill" t-att-class="'is-' + block[0]" t-out="block[1]"/>
                                 <ul class="ncfd-alerts__list">
-                                    <li t-foreach="configGroups(block[0])" t-as="group" t-key="group.key"
+                                    <li t-foreach="this.configGroups(block[0])" t-as="group" t-key="group.key"
                                         class="ncfd-alert" t-att-class="'is-' + group.severity">
                                         <span class="ncfd-dot"/>
-                                        <span class="ncfd-config__text" t-esc="group.text"/>
+                                        <span class="ncfd-config__text" t-out="group.text"/>
                                         <button type="button" class="btn btn-sm btn-secondary"
                                                 t-on-click="() => this.openConfigPending(group)">
                                             Completar
@@ -192,51 +192,51 @@
 
                     <!-- ================= INDICADORES ================= -->
                     <div class="ncfd-kpis">
-                        <t t-if="state.ecf_active">
+                        <t t-if="this.state.ecf_active">
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Aceptados</span>
-                                    <span class="ncfd-kpi__icon is-success"><i class="fa fa-check"/></span>
+                                    <span class="ncfd-kpi__icon is-success"><i class="oi" data-icon="check"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.accepted_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.accepted_month)"/>
                                 <div class="ncfd-kpi__hint">Este mes</div>
                             </div>
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Rechazados</span>
-                                    <span class="ncfd-kpi__icon is-danger"><i class="fa fa-times"/></span>
+                                    <span class="ncfd-kpi__icon is-danger"><i class="oi" data-icon="close"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.rejected_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.rejected_month)"/>
                                 <div class="ncfd-kpi__hint">Este mes</div>
                             </div>
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">En proceso</span>
-                                    <span class="ncfd-kpi__icon is-warning"><i class="fa fa-hourglass-half"/></span>
+                                    <span class="ncfd-kpi__icon is-warning"><i class="oi" data-icon="hourglass_bottom"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.pending_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.pending_month)"/>
                                 <div class="ncfd-kpi__hint">Esperando respuesta de la DGII</div>
                             </div>
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Plan</span>
-                                    <span class="ncfd-kpi__icon is-info"><i class="fa fa-credit-card"/></span>
+                                    <span class="ncfd-kpi__icon is-info"><i class="oi" data-icon="credit_card"/></span>
                                 </div>
-                                <t t-if="state.plan and state.plan.has_plan">
-                                    <div class="ncfd-kpi__value is-text" t-esc="state.plan.name"/>
+                                <t t-if="this.state.plan and this.state.plan.has_plan">
+                                    <div class="ncfd-kpi__value is-text" t-out="this.state.plan.name"/>
                                     <div class="ncfd-meter">
-                                        <div class="ncfd-meter__bar" t-att-class="quotaTone(state.plan.percentage)"
-                                             t-attf-style="width: #{pct(state.plan.percentage)}%"/>
+                                        <div class="ncfd-meter__bar" t-att-class="this.quotaTone(this.state.plan.percentage)"
+                                             t-attf-style="width: #{this.pct(this.state.plan.percentage)}%"/>
                                     </div>
                                     <div class="ncfd-kpi__hint">
-                                        <t t-esc="fmtInt(state.plan.used)"/> de <t t-esc="fmtInt(state.plan.quota)"/> usadas
-                                        <t t-if="state.plan.days_remaining !== ''">· <t t-esc="state.plan.days_remaining"/> días</t>
+                                        <t t-out="this.fmtInt(this.state.plan.used)"/> de <t t-out="this.fmtInt(this.state.plan.quota)"/> usadas
+                                        <t t-if="this.state.plan.days_remaining !== ''">· <t t-out="this.state.plan.days_remaining"/> días</t>
                                     </div>
                                 </t>
                                 <t t-else="">
                                     <div class="ncfd-kpi__value is-text"
-                                         t-att-class="{'is-danger-text': state.plan and state.plan.billing_required}">Sin plan activo</div>
-                                    <div class="ncfd-kpi__hint" t-esc="(state.plan and state.plan.message) || 'La plataforma no informó el plan.'"/>
+                                         t-att-class="{'is-danger-text': this.state.plan and this.state.plan.billing_required}">Sin plan activo</div>
+                                    <div class="ncfd-kpi__hint" t-out="(this.state.plan and this.state.plan.message) || 'La plataforma no informó el plan.'"/>
                                 </t>
                             </div>
                         </t>
@@ -244,12 +244,12 @@
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Facturas</span>
-                                    <span class="ncfd-kpi__icon is-info"><i class="fa fa-file-text-o"/></span>
+                                    <span class="ncfd-kpi__icon is-info"><i class="oi" data-icon="article"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.invoices_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.invoices_month)"/>
                                 <div class="ncfd-kpi__hint">
-                                    <t t-if="state.pos_orders_month">
-                                        <t t-esc="fmtInt(state.invoices_only)"/> facturas + <t t-esc="fmtInt(state.pos_orders_month)"/> POS
+                                    <t t-if="this.state.pos_orders_month">
+                                        <t t-out="this.fmtInt(this.state.invoices_only)"/> facturas + <t t-out="this.fmtInt(this.state.pos_orders_month)"/> POS
                                     </t>
                                     <t t-else="">Este mes</t>
                                 </div>
@@ -257,17 +257,17 @@
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Compras</span>
-                                    <span class="ncfd-kpi__icon is-success"><i class="fa fa-shopping-cart"/></span>
+                                    <span class="ncfd-kpi__icon is-success"><i class="oi" data-icon="shopping_cart"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.purchases_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.purchases_month)"/>
                                 <div class="ncfd-kpi__hint">Este mes</div>
                             </div>
                             <div class="ncfd-card ncfd-kpi">
                                 <div class="ncfd-kpi__top">
                                     <span class="ncfd-kpi__label">Anulados</span>
-                                    <span class="ncfd-kpi__icon is-warning"><i class="fa fa-ban"/></span>
+                                    <span class="ncfd-kpi__icon is-warning"><i class="oi" data-icon="block"/></span>
                                 </div>
-                                <div class="ncfd-kpi__value" t-esc="fmtInt(state.cancelled_month)"/>
+                                <div class="ncfd-kpi__value" t-out="this.fmtInt(this.state.cancelled_month)"/>
                                 <div class="ncfd-kpi__hint">Este mes</div>
                             </div>
                         </t>
@@ -278,72 +278,72 @@
                         <div class="ncfd-card__head">
                             <div>
                                 <h2 class="ncfd-card__title">
-                                    <t t-if="state.ecf_active">Comprobantes electrónicos (e-CF)</t>
+                                    <t t-if="this.state.ecf_active">Comprobantes electrónicos (e-CF)</t>
                                     <t t-else="">Secuencias NCF activas</t>
                                 </h2>
                                 <p class="ncfd-card__sub">
-                                    <t t-if="state.ecf_active">Rangos autorizados por la DGII, leídos de la plataforma</t>
+                                    <t t-if="this.state.ecf_active">Rangos autorizados por la DGII, leídos de la plataforma</t>
                                     <t t-else="">Secuencias locales en uso</t>
                                 </p>
                             </div>
-                            <button t-if="!state.ecf_active" class="btn btn-sm btn-secondary" t-on-click="openSequences">
+                            <button t-if="!this.state.ecf_active" class="btn btn-sm btn-secondary" t-on-click="this.openSequences">
                                 Ver todas
                             </button>
                         </div>
 
-                        <div t-if="state.sequences and state.sequences.length" class="ncfd-table-wrap">
+                        <div t-if="this.state.sequences and this.state.sequences.length" class="ncfd-table-wrap">
                             <table class="ncfd-table">
                                 <thead>
                                     <tr>
                                         <th>Tipo</th>
-                                        <th t-if="state.ecf_active">Rango</th>
-                                        <th t-if="state.ecf_active">Próximo</th>
+                                        <th t-if="this.state.ecf_active">Rango</th>
+                                        <th t-if="this.state.ecf_active">Próximo</th>
                                         <th class="ncfd-col-usage">Usados</th>
                                         <th class="text-end">Disponibles</th>
                                         <th>Vence</th>
-                                        <th t-if="state.ecf_active">Estado</th>
-                                        <th t-if="state.ecf_active and state.can_load_sequence" class="text-end"/>
+                                        <th t-if="this.state.ecf_active">Estado</th>
+                                        <th t-if="this.state.ecf_active and this.state.can_load_sequence" class="text-end"/>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.sequences" t-as="seq" t-key="seq.id"
-                                        t-att-class="{'is-dimmed': isDimmed(seq)}">
+                                    <tr t-foreach="this.state.sequences" t-as="seq" t-key="seq.id"
+                                        t-att-class="{'is-dimmed': this.isDimmed(seq)}">
                                         <td>
                                             <div class="ncfd-type">
-                                                <span class="ncfd-code" t-esc="seq.prefix"/>
-                                                <span class="ncfd-type__name" t-esc="seq.name"/>
+                                                <span class="ncfd-code" t-out="seq.prefix"/>
+                                                <span class="ncfd-type__name" t-out="seq.name"/>
                                             </div>
                                         </td>
-                                        <td t-if="state.ecf_active">
-                                            <span class="ncfd-mono ncfd-muted" t-esc="seq.range_label || '—'"/>
+                                        <td t-if="this.state.ecf_active">
+                                            <span class="ncfd-mono ncfd-muted" t-out="seq.range_label || '—'"/>
                                         </td>
-                                        <td t-if="state.ecf_active">
-                                            <span class="ncfd-mono" t-esc="seq.next_encf || '—'"/>
+                                        <td t-if="this.state.ecf_active">
+                                            <span class="ncfd-mono" t-out="seq.next_encf || '—'"/>
                                         </td>
                                         <td>
                                             <div class="ncfd-usage">
                                                 <div class="ncfd-meter">
-                                                    <div class="ncfd-meter__bar" t-att-class="stockTone(seq)"
-                                                         t-attf-style="width: #{usedPct(seq)}%"/>
+                                                    <div class="ncfd-meter__bar" t-att-class="this.stockTone(seq)"
+                                                         t-attf-style="width: #{this.usedPct(seq)}%"/>
                                                 </div>
                                                 <span class="ncfd-usage__txt">
-                                                    <t t-esc="fmtInt(usedCount(seq))"/> / <t t-esc="fmtInt(seq.total)"/>
+                                                    <t t-out="this.fmtInt(this.usedCount(seq))"/> / <t t-out="this.fmtInt(seq.total)"/>
                                                 </span>
                                             </div>
                                         </td>
                                         <td class="text-end">
-                                            <span class="ncfd-num" t-att-class="availClass(seq)" t-esc="fmtInt(seq.available)"/>
+                                            <span class="ncfd-num" t-att-class="this.availClass(seq)" t-out="this.fmtInt(seq.available)"/>
                                         </td>
-                                        <td class="ncfd-nowrap" t-esc="seq.expiration"/>
-                                        <td t-if="state.ecf_active">
-                                            <span class="ncfd-pill" t-att-class="seqStatusClass(seq.status)"
-                                                  t-esc="seq.status_label || seq.status"/>
+                                        <td class="ncfd-nowrap" t-out="seq.expiration"/>
+                                        <td t-if="this.state.ecf_active">
+                                            <span class="ncfd-pill" t-att-class="this.seqStatusClass(seq.status)"
+                                                  t-out="seq.status_label || seq.status"/>
                                         </td>
-                                        <td t-if="state.ecf_active and state.can_load_sequence" class="text-end">
+                                        <td t-if="this.state.ecf_active and this.state.can_load_sequence" class="text-end">
                                             <button t-if="seq.can_deactivate" class="ncfd-ghost-btn is-danger"
                                                     title="Desactivar rango"
                                                     t-on-click="() => this.deactivateSequence(seq)">
-                                                <i class="fa fa-ban"/> Desactivar
+                                                <i class="oi" data-icon="block"/> Desactivar
                                             </button>
                                         </td>
                                     </tr>
@@ -351,36 +351,36 @@
                             </table>
                         </div>
                         <div t-else="" class="ncfd-empty">
-                            <i class="fa fa-list-ol"/>
-                            <t t-if="state.ecf_active">
+                            <i class="oi" data-icon="format_list_numbered"/>
+                            <t t-if="this.state.ecf_active">
                                 <p>No hay rangos e-CF registrados en la plataforma.</p>
-                                <button t-if="state.can_load_sequence" class="btn btn-primary btn-sm" t-on-click="openLoadSequence">
+                                <button t-if="this.state.can_load_sequence" class="btn btn-primary btn-sm" t-on-click="this.openLoadSequence">
                                     Cargar secuencia e-CF
                                 </button>
                             </t>
                             <t t-else="">
                                 <p>No hay secuencias NCF activas.</p>
-                                <button class="btn btn-primary btn-sm" t-on-click="openSequences">Crear secuencia</button>
+                                <button class="btn btn-primary btn-sm" t-on-click="this.openSequences">Crear secuencia</button>
                             </t>
                         </div>
                     </section>
 
                     <!-- ================= e-NCF POR ANULAR (ANECF, conector e-CF) ================= -->
-                    <section t-if="state.ecf_active and state.anecf" class="ncfd-card">
+                    <section t-if="this.state.ecf_active and this.state.anecf" class="ncfd-card">
                         <div class="ncfd-card__head">
                             <div>
                                 <h2 class="ncfd-card__title">e-NCF por anular</h2>
                                 <p class="ncfd-card__sub">Números consumidos que no valen (rechazados por la DGII, con error en la plataforma o sin comprobante). Se anulan ante la DGII con un ANECF.</p>
                             </div>
-                            <span t-if="state.anecf.rows.length" class="ncfd-pill is-warning">
-                                <t t-esc="state.anecf.rows.length"/> por anular
+                            <span t-if="this.state.anecf.rows.length" class="ncfd-pill is-warning">
+                                <t t-out="this.state.anecf.rows.length"/> por anular
                             </span>
                         </div>
-                        <div t-if="!state.anecf.api_available" class="ncfd-banner is-warning is-inset" role="status">
-                            <i class="fa fa-plug"/>
-                            <div><span t-esc="state.anecf.api_message"/></div>
+                        <div t-if="!this.state.anecf.api_available" class="ncfd-banner is-warning is-inset" role="status">
+                            <i class="oi" data-icon="power"/>
+                            <div><span t-out="this.state.anecf.api_message"/></div>
                         </div>
-                        <div t-if="state.anecf.rows.length" class="ncfd-table-wrap">
+                        <div t-if="this.state.anecf.rows.length" class="ncfd-table-wrap">
                             <table class="ncfd-table">
                                 <thead>
                                     <tr>
@@ -388,32 +388,32 @@
                                         <th>Motivo</th>
                                         <th>Factura</th>
                                         <th>Respuesta de la DGII</th>
-                                        <th t-if="state.anecf.can_annul" class="text-end"/>
+                                        <th t-if="this.state.anecf.can_annul" class="text-end"/>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.anecf.rows" t-as="row" t-key="row.key">
-                                        <td><span class="ncfd-mono" t-esc="row.label"/></td>
+                                    <tr t-foreach="this.state.anecf.rows" t-as="row" t-key="row.key">
+                                        <td><span class="ncfd-mono" t-out="row.label"/></td>
                                         <td>
-                                            <div t-esc="row.kind_label"/>
-                                            <small t-if="row.reason" class="text-muted" t-esc="row.reason"/>
+                                            <div t-out="row.kind_label"/>
+                                            <small t-if="row.reason" class="text-muted" t-out="row.reason"/>
                                         </td>
                                         <td>
-                                            <a t-if="row.move_id" href="#" t-on-click.prevent="() => this.openAnecfMove(row)" t-esc="row.move_name"/>
+                                            <a t-if="row.move_id" href="#" t-on-click.prevent="() => this.openAnecfMove(row)" t-out="row.move_name"/>
                                             <span t-else="" class="text-muted">-</span>
                                         </td>
                                         <td>
                                             <t t-if="row.result_state">
-                                                <span class="ncfd-pill" t-att-class="row.result_state === 'accepted' ? 'is-success' : (row.result_state === 'pending' ? 'is-warning' : 'is-danger')" t-esc="row.result_label"/>
-                                                <small class="d-block text-muted" t-esc="row.result_date"/>
-                                                <small class="d-block" t-esc="row.result_message"/>
+                                                <span class="ncfd-pill" t-att-class="row.result_state === 'accepted' ? 'is-success' : (row.result_state === 'pending' ? 'is-warning' : 'is-danger')" t-out="row.result_label"/>
+                                                <small class="d-block text-muted" t-out="row.result_date"/>
+                                                <small class="d-block" t-out="row.result_message"/>
                                             </t>
                                             <span t-else="" class="text-muted">Sin enviar</span>
                                         </td>
-                                        <td t-if="state.anecf.can_annul" class="text-end">
+                                        <td t-if="this.state.anecf.can_annul" class="text-end">
                                             <button class="ncfd-ghost-btn is-danger" title="Enviar el ANECF a la DGII"
                                                     t-on-click="() => this.annulAnecfRow(row)">
-                                                <i class="fa fa-ban"/> Anular ante la DGII
+                                                <i class="oi" data-icon="block"/> Anular ante la DGII
                                             </button>
                                         </td>
                                     </tr>
@@ -421,23 +421,23 @@
                             </table>
                         </div>
                         <div t-else="" class="ncfd-empty">
-                            <i class="fa fa-check"/>
+                            <i class="oi" data-icon="check"/>
                             <p>No hay e-NCF por anular.</p>
                         </div>
-                        <div t-if="state.anecf.recent.length" class="ncfd-table-wrap">
+                        <div t-if="this.state.anecf.recent.length" class="ncfd-table-wrap">
                             <table class="ncfd-table">
                                 <thead>
                                     <tr><th>Anulados por la DGII</th><th>Respuesta</th><th>Fecha</th><th>Pedido por</th></tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.anecf.recent" t-as="item" t-key="item.id">
-                                        <td><span class="ncfd-mono" t-esc="item.label"/></td>
+                                    <tr t-foreach="this.state.anecf.recent" t-as="item" t-key="item.id">
+                                        <td><span class="ncfd-mono" t-out="item.label"/></td>
                                         <td>
-                                            <span t-esc="item.message"/>
-                                            <small t-if="item.track_id" class="d-block text-muted">TrackId <t t-esc="item.track_id"/></small>
+                                            <span t-out="item.message"/>
+                                            <small t-if="item.track_id" class="d-block text-muted">TrackId <t t-out="item.track_id"/></small>
                                         </td>
-                                        <td class="ncfd-nowrap" t-esc="item.date"/>
-                                        <td t-esc="item.user"/>
+                                        <td class="ncfd-nowrap" t-out="item.date"/>
+                                        <td t-out="item.user"/>
                                     </tr>
                                 </tbody>
                             </table>
@@ -445,15 +445,15 @@
                     </section>
 
                     <!-- ================= PAPEL (solo e-CF con diario de papel o POS) ================= -->
-                    <section t-if="state.ecf_active and state.has_paper" class="ncfd-card">
+                    <section t-if="this.state.ecf_active and this.state.has_paper" class="ncfd-card">
                         <div class="ncfd-card__head">
                             <div>
                                 <h2 class="ncfd-card__title">Comprobantes en papel (NCF serie B)</h2>
                                 <p class="ncfd-card__sub">Diarios de papel y punto de venta</p>
                             </div>
-                            <button class="btn btn-sm btn-secondary" t-on-click="openSequences">Ver todas</button>
+                            <button class="btn btn-sm btn-secondary" t-on-click="this.openSequences">Ver todas</button>
                         </div>
-                        <div t-if="state.paper_sequences and state.paper_sequences.length" class="ncfd-table-wrap">
+                        <div t-if="this.state.paper_sequences and this.state.paper_sequences.length" class="ncfd-table-wrap">
                             <table class="ncfd-table">
                                 <thead>
                                     <tr>
@@ -464,36 +464,36 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="state.paper_sequences" t-as="pseq" t-key="pseq.id">
+                                    <tr t-foreach="this.state.paper_sequences" t-as="pseq" t-key="pseq.id">
                                         <td>
                                             <div class="ncfd-type">
-                                                <span class="ncfd-code" t-esc="pseq.prefix"/>
-                                                <span class="ncfd-type__name" t-esc="pseq.name"/>
+                                                <span class="ncfd-code" t-out="pseq.prefix"/>
+                                                <span class="ncfd-type__name" t-out="pseq.name"/>
                                             </div>
                                         </td>
                                         <td>
                                             <div class="ncfd-usage">
                                                 <div class="ncfd-meter">
-                                                    <div class="ncfd-meter__bar" t-att-class="stockTone(pseq)"
-                                                         t-attf-style="width: #{usedPct(pseq)}%"/>
+                                                    <div class="ncfd-meter__bar" t-att-class="this.stockTone(pseq)"
+                                                         t-attf-style="width: #{this.usedPct(pseq)}%"/>
                                                 </div>
                                                 <span class="ncfd-usage__txt">
-                                                    <t t-esc="fmtInt(usedCount(pseq))"/> / <t t-esc="fmtInt(pseq.total)"/>
+                                                    <t t-out="this.fmtInt(this.usedCount(pseq))"/> / <t t-out="this.fmtInt(pseq.total)"/>
                                                 </span>
                                             </div>
                                         </td>
                                         <td class="text-end">
-                                            <span class="ncfd-num" t-att-class="availClass(pseq)" t-esc="fmtInt(pseq.available)"/>
+                                            <span class="ncfd-num" t-att-class="this.availClass(pseq)" t-out="this.fmtInt(pseq.available)"/>
                                         </td>
-                                        <td class="ncfd-nowrap" t-esc="pseq.expiration"/>
+                                        <td class="ncfd-nowrap" t-out="pseq.expiration"/>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                         <div t-else="" class="ncfd-empty">
-                            <i class="fa fa-file-o"/>
+                            <i class="oi" data-icon="description"/>
                             <p>No hay secuencias en papel (serie B) activas.</p>
-                            <button class="btn btn-primary btn-sm" t-on-click="openSequences">Crear secuencia en papel</button>
+                            <button class="btn btn-primary btn-sm" t-on-click="this.openSequences">Crear secuencia en papel</button>
                         </div>
                     </section>
 
@@ -503,30 +503,30 @@
                             <div class="ncfd-card__head">
                                 <div>
                                     <h2 class="ncfd-card__title">
-                                        <t t-if="state.ecf_active">e-CF por tipo</t>
+                                        <t t-if="this.state.ecf_active">e-CF por tipo</t>
                                         <t t-else="">NCF por tipo</t>
                                     </h2>
                                     <p class="ncfd-card__sub">Este mes</p>
                                 </div>
                             </div>
-                            <ul t-if="state.ncf_by_type and state.ncf_by_type.length" class="ncfd-bytype">
-                                <li t-foreach="state.ncf_by_type" t-as="item" t-key="item.prefix">
+                            <ul t-if="this.state.ncf_by_type and this.state.ncf_by_type.length" class="ncfd-bytype">
+                                <li t-foreach="this.state.ncf_by_type" t-as="item" t-key="item.prefix">
                                     <div class="ncfd-bytype__row">
-                                        <span class="ncfd-code" t-esc="item.prefix"/>
-                                        <span class="ncfd-bytype__name" t-esc="item.name"/>
-                                        <span class="ncfd-bytype__count" t-esc="fmtInt(item.count)"/>
+                                        <span class="ncfd-code" t-out="item.prefix"/>
+                                        <span class="ncfd-bytype__name" t-out="item.name"/>
+                                        <span class="ncfd-bytype__count" t-out="this.fmtInt(item.count)"/>
                                     </div>
                                     <div class="ncfd-meter is-thin">
-                                        <div class="ncfd-meter__bar is-accent" t-attf-style="width: #{typeShare(item)}%"/>
+                                        <div class="ncfd-meter__bar is-accent" t-attf-style="width: #{this.typeShare(item)}%"/>
                                     </div>
                                     <div t-if="item.pos_count" class="ncfd-bytype__detail">
-                                        <t t-esc="fmtInt(item.invoice_count)"/> facturas + <t t-esc="fmtInt(item.pos_count)"/> POS
+                                        <t t-out="this.fmtInt(item.invoice_count)"/> facturas + <t t-out="this.fmtInt(item.pos_count)"/> POS
                                     </div>
                                 </li>
                             </ul>
                             <div t-else="" class="ncfd-empty is-compact">
                                 <p>
-                                    <t t-if="state.ecf_active">Sin e-CF emitidos este mes.</t>
+                                    <t t-if="this.state.ecf_active">Sin e-CF emitidos este mes.</t>
                                     <t t-else="">Sin NCF generados este mes.</t>
                                 </p>
                             </div>
@@ -536,42 +536,42 @@
                             <div class="ncfd-card__head">
                                 <div>
                                     <h2 class="ncfd-card__title">
-                                        <t t-if="state.ecf_active">Últimos e-CF</t>
+                                        <t t-if="this.state.ecf_active">Últimos e-CF</t>
                                         <t t-else="">Últimos NCF generados</t>
                                     </h2>
                                     <p class="ncfd-card__sub">Los 10 más recientes</p>
                                 </div>
-                                <span class="ncfd-pill is-neutral">Total histórico: <t t-esc="fmtInt(state.total_ncf_generated)"/></span>
+                                <span class="ncfd-pill is-neutral">Total histórico: <t t-out="this.fmtInt(this.state.total_ncf_generated)"/></span>
                             </div>
-                            <div t-if="state.recent_ncf and state.recent_ncf.length" class="ncfd-table-wrap">
+                            <div t-if="this.state.recent_ncf and this.state.recent_ncf.length" class="ncfd-table-wrap">
                                 <table class="ncfd-table">
                                     <thead>
                                         <tr>
-                                            <th><t t-if="state.ecf_active">e-NCF</t><t t-else="">NCF</t></th>
+                                            <th><t t-if="this.state.ecf_active">e-NCF</t><t t-else="">NCF</t></th>
                                             <th>Cliente</th>
                                             <th class="text-end">Monto</th>
                                             <th>Fecha</th>
-                                            <th><t t-if="state.ecf_active">Estado</t><t t-else="">Origen</t></th>
+                                            <th><t t-if="this.state.ecf_active">Estado</t><t t-else="">Origen</t></th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-foreach="state.recent_ncf" t-as="ncf" t-key="ncf_index"
+                                        <tr t-foreach="this.state.recent_ncf" t-as="ncf" t-key="ncf_index"
                                             class="is-clickable" t-on-click="() => this.openDocument(ncf)">
-                                            <td><span class="ncfd-mono ncfd-link" t-esc="ncf.ncf"/></td>
+                                            <td><span class="ncfd-mono ncfd-link" t-out="ncf.ncf"/></td>
                                             <td>
                                                 <div class="ncfd-party">
-                                                    <span class="ncfd-party__name" t-esc="ncf.partner" t-att-title="ncf.partner"/>
-                                                    <span t-if="ncf.partner_vat" class="ncfd-party__id" t-esc="ncf.partner_vat"/>
+                                                    <span class="ncfd-party__name" t-out="ncf.partner" t-att-title="ncf.partner"/>
+                                                    <span t-if="ncf.partner_vat" class="ncfd-party__id" t-out="ncf.partner_vat"/>
                                                 </div>
                                             </td>
                                             <td class="text-end ncfd-num">
-                                                <t t-esc="ncf.currency || 'RD$'"/> <t t-esc="fmtMoney(ncf.amount)"/>
+                                                <t t-out="ncf.currency || 'RD$'"/> <t t-out="this.fmtMoney(ncf.amount)"/>
                                             </td>
-                                            <td class="ncfd-nowrap" t-esc="ncf.date"/>
+                                            <td class="ncfd-nowrap" t-out="ncf.date"/>
                                             <td class="ncfd-nowrap">
-                                                <t t-if="state.ecf_active">
-                                                    <span class="ncfd-pill" t-att-class="invoiceStatusClass(ncf.state)"
-                                                          t-esc="ncf.status_label || ncf.state"/>
+                                                <t t-if="this.state.ecf_active">
+                                                    <span class="ncfd-pill" t-att-class="this.invoiceStatusClass(ncf.state)"
+                                                          t-out="ncf.status_label || ncf.state"/>
                                                     <span t-if="ncf.in_odoo === false" class="ncfd-pill is-neutral"
                                                           title="No existe en Odoo, solo en la plataforma">Solo plataforma</span>
                                                 </t>
@@ -587,7 +587,7 @@
                             </div>
                             <div t-else="" class="ncfd-empty is-compact">
                                 <p>
-                                    <t t-if="state.ecf_active">No hay e-CF emitidos aún.</t>
+                                    <t t-if="this.state.ecf_active">No hay e-CF emitidos aún.</t>
                                     <t t-else="">No hay NCF generados aún.</t>
                                 </p>
                             </div>
@@ -595,14 +595,14 @@
                     </div>
 
                     <!-- ================= e-CF DE LA PLATAFORMA (conector) ================= -->
-                    <section t-if="state.ecf_active and platform" class="ncfd-card">
+                    <section t-if="this.state.ecf_active and this.platform" class="ncfd-card">
                         <div class="ncfd-card__head">
                             <div>
                                 <h2 class="ncfd-card__title">e-CF de la plataforma</h2>
                                 <p class="ncfd-card__sub">Todo lo emitido para esta empresa, aunque no exista en Odoo</p>
                             </div>
-                            <span t-if="platform.total" class="ncfd-pill is-neutral">
-                                <t t-esc="fmtInt(platform.total)"/> comprobantes
+                            <span t-if="this.platform.total" class="ncfd-pill is-neutral">
+                                <t t-out="this.fmtInt(this.platform.total)"/> comprobantes
                             </span>
                         </div>
 
@@ -610,18 +610,18 @@
                             <div class="ncfd-field">
                                 <label>e-NCF</label>
                                 <input type="text" class="form-control" placeholder="E31…"
-                                       t-model="platform.filters.encf"
+                                       t-model.proxy="this.platform.filters.encf"
                                        t-on-keydown="(ev) => ev.key === 'Enter' and this.applyPlatformFilters()"/>
                             </div>
                             <div class="ncfd-field">
                                 <label>RNC comprador</label>
                                 <input type="text" class="form-control" placeholder="RNC o cédula"
-                                       t-model="platform.filters.buyerRnc"
+                                       t-model.proxy="this.platform.filters.buyerRnc"
                                        t-on-keydown="(ev) => ev.key === 'Enter' and this.applyPlatformFilters()"/>
                             </div>
                             <div class="ncfd-field">
                                 <label>Tipo</label>
-                                <select class="form-select" t-model="platform.filters.ecfType">
+                                <select class="form-select" t-model.proxy="this.platform.filters.ecfType">
                                     <option value="">Todos</option>
                                     <option value="E31">E31 · Crédito fiscal</option>
                                     <option value="E32">E32 · Consumo</option>
@@ -637,7 +637,7 @@
                             </div>
                             <div class="ncfd-field">
                                 <label>Estado</label>
-                                <select class="form-select" t-model="platform.filters.status">
+                                <select class="form-select" t-model.proxy="this.platform.filters.status">
                                     <option value="">Todos</option>
                                     <option value="ACCEPTED">Aceptado</option>
                                     <option value="CONDITIONAL">Aceptado con obs.</option>
@@ -651,29 +651,29 @@
                             </div>
                             <div class="ncfd-field">
                                 <label>Desde</label>
-                                <input type="date" class="form-control" t-model="platform.filters.dateFrom"/>
+                                <input type="date" class="form-control" t-model.proxy="this.platform.filters.dateFrom"/>
                             </div>
                             <div class="ncfd-field">
                                 <label>Hasta</label>
-                                <input type="date" class="form-control" t-model="platform.filters.dateTo"/>
+                                <input type="date" class="form-control" t-model.proxy="this.platform.filters.dateTo"/>
                             </div>
                             <div class="ncfd-filters__actions">
-                                <button class="btn btn-primary" t-on-click="applyPlatformFilters">
-                                    <i class="fa fa-search"/> Buscar
+                                <button class="btn btn-primary" t-on-click="this.applyPlatformFilters">
+                                    <i class="oi" data-icon="search"/> Buscar
                                 </button>
-                                <button class="btn btn-secondary" t-on-click="clearPlatformFilters">Limpiar</button>
+                                <button class="btn btn-secondary" t-on-click="this.clearPlatformFilters">Limpiar</button>
                             </div>
                         </div>
 
-                        <div t-if="!platform.api_available" class="ncfd-banner is-warning is-inset" role="status">
-                            <i class="fa fa-plug"/>
+                        <div t-if="!this.platform.api_available" class="ncfd-banner is-warning is-inset" role="status">
+                            <i class="oi" data-icon="power"/>
                             <div>
                                 <strong>Plataforma e-CF no disponible.</strong>
-                                <span t-esc="platform.api_message"/>
+                                <span t-out="this.platform.api_message"/>
                             </div>
                         </div>
 
-                        <div t-if="platform.rows.length" class="ncfd-table-wrap" t-att-class="{'is-loading': platform.loading}">
+                        <div t-if="this.platform.rows.length" class="ncfd-table-wrap" t-att-class="{'is-loading': this.platform.loading}">
                             <table class="ncfd-table">
                                 <thead>
                                     <tr>
@@ -687,57 +687,57 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr t-foreach="platform.rows" t-as="row" t-key="row.platform_id || row_index">
-                                        <td><span class="ncfd-mono" t-esc="row.encf"/></td>
+                                    <tr t-foreach="this.platform.rows" t-as="row" t-key="row.platform_id || row_index">
+                                        <td><span class="ncfd-mono" t-out="row.encf"/></td>
                                         <td>
                                             <div class="ncfd-party">
-                                                <span class="ncfd-party__name" t-esc="row.buyer" t-att-title="row.buyer"/>
-                                                <span t-if="row.buyer_rnc" class="ncfd-party__id" t-esc="row.buyer_rnc"/>
+                                                <span class="ncfd-party__name" t-out="row.buyer" t-att-title="row.buyer"/>
+                                                <span t-if="row.buyer_rnc" class="ncfd-party__id" t-out="row.buyer_rnc"/>
                                             </div>
                                         </td>
-                                        <td><span class="ncfd-code" t-esc="row.ecf_type" t-att-title="row.type_label"/></td>
+                                        <td><span class="ncfd-code" t-out="row.ecf_type" t-att-title="row.type_label"/></td>
                                         <td>
-                                            <span class="ncfd-pill" t-att-class="invoiceStatusClass(row.status)" t-esc="row.status_label"/>
+                                            <span class="ncfd-pill" t-att-class="this.invoiceStatusClass(row.status)" t-out="row.status_label"/>
                                         </td>
-                                        <td class="text-end ncfd-num">RD$ <t t-esc="fmtMoney(row.amount)"/></td>
-                                        <td class="ncfd-nowrap" t-esc="row.date"/>
+                                        <td class="text-end ncfd-num">RD$ <t t-out="this.fmtMoney(row.amount)"/></td>
+                                        <td class="ncfd-nowrap" t-out="row.date"/>
                                         <td class="text-end ncfd-nowrap">
                                             <div class="ncfd-row-actions">
                                                 <button t-if="row.in_odoo" class="ncfd-ghost-btn is-primary"
                                                         title="Abrir la factura en Odoo"
                                                         t-on-click="() => this.openPlatformMove(row)">
-                                                    <i class="fa fa-external-link"/> Odoo
+                                                    <i class="oi" data-icon="open_in_new"/> Odoo
                                                 </button>
                                                 <span t-else="" class="ncfd-pill is-neutral" title="No existe en Odoo">Solo plataforma</span>
-                                                <a class="ncfd-ghost-btn" t-att-href="platformDownloadUrl(row, 'xml')"
-                                                   title="Descargar XML"><i class="fa fa-code"/> XML</a>
-                                                <a class="ncfd-ghost-btn" t-att-href="platformDownloadUrl(row, 'pdf')"
-                                                   title="Descargar PDF"><i class="fa fa-file-pdf-o"/> PDF</a>
+                                                <a class="ncfd-ghost-btn" t-att-href="this.platformDownloadUrl(row, 'xml')"
+                                                   title="Descargar XML"><i class="oi" data-icon="code"/> XML</a>
+                                                <a class="ncfd-ghost-btn" t-att-href="this.platformDownloadUrl(row, 'pdf')"
+                                                   title="Descargar PDF"><i class="oi" data-icon="picture_as_pdf"/> PDF</a>
                                             </div>
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <div t-elif="platform.loading" class="ncfd-empty is-compact">
-                            <p><i class="fa fa-circle-o-notch fa-spin"/> Cargando…</p>
+                        <div t-elif="this.platform.loading" class="ncfd-empty is-compact">
+                            <p><i class="oi oi-spin" data-icon="autorenew"/> Cargando…</p>
                         </div>
-                        <div t-elif="platform.api_available" class="ncfd-empty is-compact">
+                        <div t-elif="this.platform.api_available" class="ncfd-empty is-compact">
                             <p>No hay e-CF que coincidan con el filtro.</p>
                         </div>
 
-                        <div t-if="platform.total_pages > 1" class="ncfd-pager">
+                        <div t-if="this.platform.total_pages > 1" class="ncfd-pager">
                             <span class="ncfd-muted">
-                                Página <t t-esc="platform.page"/> de <t t-esc="platform.total_pages"/>
+                                Página <t t-out="this.platform.page"/> de <t t-out="this.platform.total_pages"/>
                             </span>
                             <div class="ncfd-pager__btns">
-                                <button class="btn btn-secondary btn-sm" t-att-disabled="platform.page lte 1"
-                                        t-on-click="platformPrevPage">
-                                    <i class="fa fa-chevron-left"/> Anterior
+                                <button class="btn btn-secondary btn-sm" t-att-disabled="this.platform.page lte 1"
+                                        t-on-click="this.platformPrevPage">
+                                    <i class="oi" data-icon="chevron_left"/> Anterior
                                 </button>
-                                <button class="btn btn-secondary btn-sm" t-att-disabled="platform.page gte platform.total_pages"
-                                        t-on-click="platformNextPage">
-                                    Siguiente <i class="fa fa-chevron-right"/>
+                                <button class="btn btn-secondary btn-sm" t-att-disabled="this.platform.page gte this.platform.total_pages"
+                                        t-on-click="this.platformNextPage">
+                                    Siguiente <i class="oi" data-icon="chevron_right"/>
                                 </button>
                             </div>
                         </div>
@@ -749,29 +749,29 @@
                             <div><h2 class="ncfd-card__title">Accesos rápidos</h2></div>
                         </div>
                         <div class="ncfd-tiles">
-                            <button class="ncfd-tile" t-on-click="openInvoices">
-                                <span class="ncfd-tile__icon is-info"><i class="fa fa-file-text-o"/></span>
+                            <button class="ncfd-tile" t-on-click="this.openInvoices">
+                                <span class="ncfd-tile__icon is-info"><i class="oi" data-icon="article"/></span>
                                 <span class="ncfd-tile__text"><strong>Facturas</strong><small>Facturas de cliente</small></span>
                             </button>
-                            <button class="ncfd-tile" t-on-click="openPurchases">
-                                <span class="ncfd-tile__icon is-success"><i class="fa fa-shopping-cart"/></span>
+                            <button class="ncfd-tile" t-on-click="this.openPurchases">
+                                <span class="ncfd-tile__icon is-success"><i class="oi" data-icon="shopping_cart"/></span>
                                 <span class="ncfd-tile__text"><strong>Compras</strong><small>Facturas de proveedor</small></span>
                             </button>
-                            <button class="ncfd-tile" t-on-click="openReports">
-                                <span class="ncfd-tile__icon is-warning"><i class="fa fa-bar-chart"/></span>
+                            <button class="ncfd-tile" t-on-click="this.openReports">
+                                <span class="ncfd-tile__icon is-warning"><i class="oi" data-icon="bar_chart"/></span>
                                 <span class="ncfd-tile__text"><strong>Reportes DGII</strong><small>606 · 607 · 608</small></span>
                             </button>
-                            <button t-if="!state.ecf_active or state.has_paper" class="ncfd-tile" t-on-click="openSequences">
-                                <span class="ncfd-tile__icon is-neutral"><i class="fa fa-list-ol"/></span>
+                            <button t-if="!this.state.ecf_active or this.state.has_paper" class="ncfd-tile" t-on-click="this.openSequences">
+                                <span class="ncfd-tile__icon is-neutral"><i class="oi" data-icon="format_list_numbered"/></span>
                                 <span class="ncfd-tile__text">
-                                    <strong><t t-if="state.ecf_active">Secuencias (papel)</t><t t-else="">Secuencias</t></strong>
+                                    <strong><t t-if="this.state.ecf_active">Secuencias (papel)</t><t t-else="">Secuencias</t></strong>
                                     <small>NCF serie B</small>
                                 </span>
                             </button>
-                            <button t-if="!state.ecf_active or state.has_paper" class="ncfd-tile" t-on-click="openTypes">
-                                <span class="ncfd-tile__icon is-neutral"><i class="fa fa-cog"/></span>
+                            <button t-if="!this.state.ecf_active or this.state.has_paper" class="ncfd-tile" t-on-click="this.openTypes">
+                                <span class="ncfd-tile__icon is-neutral"><i class="oi oi-filled" data-icon="settings"/></span>
                                 <span class="ncfd-tile__text">
-                                    <strong><t t-if="state.ecf_active">Tipos NCF (papel)</t><t t-else="">Tipos NCF</t></strong>
+                                    <strong><t t-if="this.state.ecf_active">Tipos NCF (papel)</t><t t-else="">Tipos NCF</t></strong>
                                     <small>Catálogo de comprobantes</small>
                                 </span>
                             </button>

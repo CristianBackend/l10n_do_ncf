@@ -18,7 +18,7 @@ Versión: 19.0.1.10.0
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-import base64
+from odoo.tools.binary import BinaryBytes
 from datetime import date, timedelta
 
 from ..models.dgii_609_codes import PAIS_CODIGO
@@ -255,7 +255,7 @@ class DgiiReportWizard(models.TransientModel):
         reemplaza ningún carácter.
         """
         content = '\r\n'.join(lines)
-        self.file_data = base64.b64encode(content.encode('cp1252'))
+        self.file_data = BinaryBytes(content.encode('cp1252'))
         self.file_name = 'DGII_F_%s_%s_%s.%s' % (report, rnc, period, extension)
 
     def _cp1252_fields(self, pending, move, campos):
@@ -303,7 +303,7 @@ class DgiiReportWizard(models.TransientModel):
         """Tipo de bienes y servicios del 606 (Anexo A, casilla 3), o '' si no
         se sabe: el de la factura, o el "Tipo 606" de la cuenta de gasto si
         todas las líneas lo tienen y es el mismo. Nunca uno por defecto."""
-        tipo = inv.l10n_do_purchase_type or inv.l10n_do_expense_type
+        tipo = inv.l10n_do_ncf_purchase_type or inv.l10n_do_expense_type
         if tipo:
             return tipo
         codes = set(inv.invoice_line_ids.filtered(
@@ -1133,7 +1133,7 @@ class DgiiReportWizard(models.TransientModel):
 
         # Generar archivo
         content = '\n'.join(lines)
-        self.file_data = base64.b64encode(content.encode('utf-8'))
+        self.file_data = BinaryBytes(content.encode('utf-8'))
         self.file_name = f"IR17_Resumen_{rnc}_{period}.txt"
         self.state = 'generated'
         self.record_count = len(invoices_ret)

@@ -12,6 +12,7 @@ from . import l10n_do_config_pending
 from . import ncf_alert
 from . import dgii_reminder
 from . import pos_order
+from . import pos_receipt
 from . import registro_unico
 from . import fiscal_audit
 from . import bc_exchange_rate

@@ -6,7 +6,7 @@
 
 from odoo import Command, models, fields, api, _
 from odoo.exceptions import RedirectWarning, ValidationError, UserError
-from datetime import date
+from datetime import date, timedelta
 import re
 import logging
 
@@ -53,7 +53,7 @@ class AccountMove(models.Model):
 
     # Encontrar la factura escribiendo su NCF o e-NCF (p. ej. al elegir el
     # origen de una nota de débito).
-    _rec_names_search = ['name', 'partner_id.name', 'ref', 'l10n_do_ncf_number']
+    _rec_names_search = ('name', 'partner_id.name', 'ref', 'l10n_do_ncf_number')
 
     # =========================================
     # CAMPOS NCF
@@ -510,7 +510,7 @@ class AccountMove(models.Model):
                 default = move.partner_id.commercial_partner_id.l10n_do_expense_type
             move.l10n_do_expense_type = default or move.l10n_do_expense_type
 
-    l10n_do_purchase_type = fields.Selection([
+    l10n_do_ncf_purchase_type = fields.Selection([
         ('01', '01 - Gastos personal'),
         ('02', '02 - Trabajos/servicios'),
         ('03', '03 - Arrendamientos'),
@@ -748,10 +748,10 @@ class AccountMove(models.Model):
     # CONFIGURABLES
     # =========================================
     def _get_b11_monthly_limit(self):
-        return int(self.env['ir.config_parameter'].sudo().get_param('l10n_do_ncf.b11_monthly_limit', '50'))
+        return int(self.env['ir.config_parameter'].sudo().get_str('l10n_do_ncf.b11_monthly_limit', '50'))
 
     def _get_b13_transaction_limit(self):
-        return float(self.env['ir.config_parameter'].sudo().get_param('l10n_do_ncf.b13_transaction_limit', '10000'))
+        return float(self.env['ir.config_parameter'].sudo().get_str('l10n_do_ncf.b13_transaction_limit', '10000'))
 
     # =========================================
     # PROTECCIÓN FISCAL EN WRITE
@@ -1589,7 +1589,7 @@ class AccountMove(models.Model):
             ('invoice_date', '>=', first_day),
             ('id', '!=', self.id),
         ])
-        block = self.env['ir.config_parameter'].sudo().get_param('l10n_do_ncf.b11_block_on_limit', 'True') == 'True'
+        block = self.env['ir.config_parameter'].sudo().get_str('l10n_do_ncf.b11_block_on_limit', 'True') == 'True'
         if count >= limit and block:
             raise UserError(_('Límite mensual B11 alcanzado (%s/%s).') % (count, limit))
 
@@ -2392,6 +2392,18 @@ class AccountMove(models.Model):
         if self.l10n_do_fiscal_type == 'informal':
             return self.l10n_do_informal_provider_cedula or ''
         return self.partner_id.vat or ''
+
+    def _get_invoice_currency_rate_date(self):
+        """Tasa del día de la factura, como en la 19.
+
+        Odoo 20 toma la última tasa ANTERIOR a la fecha consultada: la del día
+        D empieza a aplicar en D+1. En RD la tasa que va en el e-CF y en el
+        asiento es la del día de la factura, así que se consulta D+1.
+        """
+        date = super()._get_invoice_currency_rate_date()
+        if self.company_id.country_id.code == 'DO':
+            date += timedelta(days=1)
+        return date
 
 
 class AccountMoveLine(models.Model):

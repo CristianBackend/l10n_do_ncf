@@ -24,7 +24,7 @@ class AccountChartTemplate(models.AbstractModel):
             l10n_do_autoconfig.autoconfigure(self.env, company)
         return result
 
-    def _post_load_demo_data(self, company=False):
+    def _post_load_demo_data(self, template_code):
         """Preparar las facturas demo antes de que Odoo las confirme.
 
         Odoo carga las facturas demo en _install_demo y las confirma aquí. En
@@ -32,12 +32,12 @@ class AccountChartTemplate(models.AbstractModel):
         tiene secuencias: sin esto todas fallan con "Error while posting demo
         data". Solo se ejecuta al cargar datos demo; nunca en una base real.
         """
-        company = company or self.env.company
+        company = self.env.company
         if company.country_id.code != 'DO':
-            return super()._post_load_demo_data(company)
+            return super()._post_load_demo_data(template_code)
 
         refunds = self._l10n_do_prepare_demo_moves(company)
-        result = super()._post_load_demo_data(company)
+        result = super()._post_load_demo_data(template_code)
 
         # El NCF de la factura origen no existía hasta confirmarla
         for refund in refunds:

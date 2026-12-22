@@ -30,6 +30,8 @@ TAX_TEMPLATE_VALUES = {
     'tax_18_sale': _ITBIS,
     'tax_18_purch': _ITBIS,
     'tax_16_purch': _ITBIS,
+    # Odoo 20: ITBIS 16 % de ventas; 8 % y 9 % de compras ya no vienen.
+    'tax_16_sale': _ITBIS,
     'tax_9_purch': _ITBIS,
     'tax_8_purch': _ITBIS,
     'tax_18_purch_serv': _ITBIS,
@@ -51,6 +53,18 @@ TAX_TEMPLATE_VALUES = {
     'ret_30_tax_moral': _RET_ITBIS,
     'ret_30_tax_freelance': _RET_ITBIS,
     'ret_75_tax_nonformal': _RET_ITBIS,
+    # Odoo 20: "0% ITBIS" de ventas es tasa cero (indicador 3), distinto del
+    # "ITBIS Exempt" (indicador 4).
+    'tax_0_sale_itbis': {'dgii_itbis_zero_type': 'zero_rated', 'dgii_tax_kind': 'itbis'},
+    'ret_100_tax_nonformal': _RET_ITBIS,
+    # Odoo 20: retenciones que el cliente le hace a la empresa (en ventas). Como
+    # la del Estado, no van en el 606: solo se clasifica el impuesto.
+    'ret_100_tax_person_sale': {'dgii_retention_type': 'itbis'},
+    'ret_30_tax_moral_sale': {'dgii_retention_type': 'itbis'},
+    'ret_30_tax_freelance_sale': {'dgii_retention_type': 'itbis'},
+    'ret_75_tax_nonformal_sale': {'dgii_retention_type': 'itbis'},
+    'ret_10_income_person_sale': {'dgii_retention_type': 'isr'},
+    'ret_10_income_rent_sale': {'dgii_retention_type': 'isr'},
     # Retenciones de ISR (grupo ISR) que hace la empresa
     # Tipo de retención ISR del 606 (casilla 17) solo donde el impuesto de la
     # plantilla lo dice sin ambigüedad: honorarios (02) y alquileres (01).
@@ -215,7 +229,9 @@ def ensure_export_tax(env, company):
     ], limit=1)
     if existing:
         return existing
-    group = env.ref('account.%s_tax_group_itbis' % company.id, raise_if_not_found=False)
+    # Odoo 20 separó el grupo "ITBIS" por tasa.
+    group = env.ref('account.%s_tax_group_itbis_tax_0' % company.id, raise_if_not_found=False) \
+        or env.ref('account.%s_tax_group_itbis' % company.id, raise_if_not_found=False)
     if not group:
         return Tax
     tax = Tax.with_company(company).create({

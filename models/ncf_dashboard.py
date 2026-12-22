@@ -77,7 +77,7 @@ class NcfDashboard(models.AbstractModel):
             if seq.state == 'depleted':
                 alerts.append({
                     'type': 'danger',
-                    'icon': 'fa-times-circle',
+                    'icon': 'cancel', 'iconClass': 'oi-filled',
                     'title': 'Secuencia agotada',
                     'message': '%s: se emitio el ultimo NCF del rango %s-%s. '
                                'Solicite un rango nuevo a la DGII y actívelo.' % (
@@ -89,7 +89,7 @@ class NcfDashboard(models.AbstractModel):
             elif seq.available_qty <= seq.warning_threshold:
                 alerts.append({
                     'type': 'warning',
-                    'icon': 'fa-exclamation-triangle',
+                    'icon': 'warning',
                     'title': 'Pocas secuencias disponibles',
                     'message': '%s: Solo quedan %s NCF' % (seq.ncf_type_id.name, seq.available_qty),
                     'action': 'sequence',
@@ -102,7 +102,7 @@ class NcfDashboard(models.AbstractModel):
                 if 0 < days_to_expire <= 30:
                     alerts.append({
                         'type': 'danger',
-                        'icon': 'fa-calendar-times-o',
+                        'icon': 'event_busy',
                         'title': 'Secuencia por vencer',
                         'message': '%s: Vence en %s dias' % (seq.ncf_type_id.name, days_to_expire),
                         'action': 'sequence',
@@ -111,7 +111,7 @@ class NcfDashboard(models.AbstractModel):
                 elif days_to_expire <= 0:
                     alerts.append({
                         'type': 'danger',
-                        'icon': 'fa-times-circle',
+                        'icon': 'cancel', 'iconClass': 'oi-filled',
                         'title': 'Secuencia VENCIDA',
                         'message': '%s: Vencio el %s' % (seq.ncf_type_id.name, seq.expiration_date),
                         'action': 'sequence',

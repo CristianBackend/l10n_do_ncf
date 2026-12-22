@@ -2,7 +2,7 @@
 # Módulo: l10n_do_ncf
 # Archivo: models/pos_order.py
 # Descripción: Extensión de Punto de Venta con NCF
-# Compatibilidad: Odoo 19
+# Compatibilidad: Odoo 20
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
@@ -60,10 +60,13 @@ class PosConfig(models.Model):
     # del logo de Odoo devuelve una imagen de relleno (ícono de cámara).
     l10n_do_company_has_logo = fields.Boolean(compute='_compute_l10n_do_company_has_logo')
 
-    @api.depends('company_id.logo')
+    @api.depends('company_id.uses_default_logo', 'use_custom_receipt_info', 'custom_logo')
     def _compute_l10n_do_company_has_logo(self):
         for config in self:
-            config.l10n_do_company_has_logo = bool(config.company_id.logo)
+            # Odoo 20 pone "Your logo" a las compañías sin logo propio.
+            config.l10n_do_company_has_logo = bool(
+                not config.company_id.uses_default_logo
+                or (config.use_custom_receipt_info and config.custom_logo))
 
     l10n_do_pos_default_partner_id = fields.Many2one(
         'res.partner',
@@ -250,7 +253,7 @@ class PosOrder(models.Model):
         Param = self.env['ir.config_parameter'].sudo()
 
         for categoria, defaults in self._L10N_DO_METHOD_KEYWORDS.items():
-            extra = Param.get_param(
+            extra = Param.get_str(
                 f'l10n_do_ncf.pos_method_keywords_{categoria}', default=''
             )
             palabras = list(defaults)
@@ -312,6 +315,16 @@ class PosOrder(models.Model):
         """
         self.ensure_one()
         return bool(self.is_refund) or (self.amount_total or 0.0) < 0.0
+
+    @api.model
+    def _process_order(self, order, existing_order):
+        # Odoo 20: la caja manda '' en los campos sin valor. '' no es un tipo de
+        # NCF válido, y los dos los asigna el servidor: vacíos, no se escriben
+        # (tampoco borran el NCF al volver a sincronizar el pedido).
+        for name in ('l10n_do_ncf_number', 'l10n_do_ncf_type'):
+            if not order.get(name):
+                order.pop(name, None)
+        return super()._process_order(order, existing_order)
 
     # =========================================
     # ENLACE ORDEN POS -> FACTURA

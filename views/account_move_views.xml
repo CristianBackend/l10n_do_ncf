@@ -185,7 +185,7 @@
                         <group string="Clasificación">
                             <field name="l10n_do_purchase_kind" readonly="1"
                                    invisible="l10n_do_is_vendor_debit_note"/>
-                            <field name="l10n_do_purchase_type"/>
+                            <field name="l10n_do_ncf_purchase_type"/>
                             <field name="l10n_do_expense_type"/>
                         </group>
                         <group string="NCF">

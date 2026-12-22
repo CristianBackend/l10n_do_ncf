@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Republica Dominicana - Comprobantes Fiscales (NCF)',
-    'version': '19.0.4.5.3',
+    'version': '20.0.4.5.3',
     'summary': 'Gestion completa de NCF para Republica Dominicana segun normativa DGII',
-    'description': 'Modulo de Comprobantes Fiscales para Republica Dominicana. Compatible con Odoo 19.',
+    'description': 'Modulo de Comprobantes Fiscales para Republica Dominicana. Compatible con Odoo 20.',
     'author': 'NewPlain',
     'website': 'https://www.newplain.com/',
     'category': 'Accounting/Localizations',
@@ -23,7 +23,7 @@
     ],
     'data': [
         'security/ncf_security.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/ncf_type_data.xml',
         'data/ir_sequence_data.xml',
         'data/retention_data.xml',
@@ -45,6 +45,7 @@
         'views/dgii_validation_views.xml',
         'report/invoice_report.xml',
         'report/report_invoice_ncf.xml',
+        'report/pos_receipt_templates.xml',
         'wizards/dgii_report_wizard_views.xml',
         'wizards/setup_wizard_views.xml',
         'wizards/ncf_correction_wizard_views.xml',
@@ -60,7 +61,7 @@
         ],
         'point_of_sale._assets_pos': [
             'l10n_do_ncf/static/src/js/pos_ncf_order.js',
-            'l10n_do_ncf/static/src/xml/pos_receipt_ncf.xml',
+            'l10n_do_ncf/static/src/js/pos_receipt_ncf.js',
         ],
     },
     'installable': True,

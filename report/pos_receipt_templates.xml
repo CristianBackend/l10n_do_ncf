@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Ticket del punto de venta en República Dominicana (papel y e-CF), un solo
+    diseño. Estas plantillas las pinta el navegador y también el servidor:
+    solo expresiones que ambos entienden (claves con ['x'], and/or/not).
+
+    Sin `l10n_do` (compañía de otro país) el ticket queda como el de Odoo.
+-->
+<odoo>
+    <template id="pos_order_receipt_header" inherit_id="point_of_sale.pos_order_receipt_header">
+        <!-- Cabecera del emisor (razón social, RNC, dirección, fecha) en lugar
+             de la de Odoo; el e-CF trae la suya (l10n_do_ecf_newplain). En
+             pequeño, el número de ticket y quién atendió, para buscar el pedido
+             en una devolución. -->
+        <xpath expr="//div[@name='logo']" position="before">
+            <div t-if="l10n_do and not l10n_do['ecf']" class="w-100 text-center l10n-do-paper-header">
+                <img t-if="l10n_do['logo']" t-att-src="l10n_do['logo']" class="w-50"/>
+                <div class="text-bold" t-out="l10n_do['company_name']"/>
+                <div t-if="l10n_do['company_vat']">RNC: <t t-out="l10n_do['company_vat']"/></div>
+                <div t-if="l10n_do['company_street']" t-out="l10n_do['company_street']"/>
+                <div t-if="l10n_do['locality']" t-out="l10n_do['locality']"/>
+                <div>Fecha Emisión: <t t-out="l10n_do['issue_date']"/></div>
+            </div>
+        </xpath>
+        <xpath expr="//div[@name='logo']" position="attributes">
+            <attribute name="t-if">not l10n_do</attribute>
+        </xpath>
+        <xpath expr="//div[@name='ticket_reference']/.." position="attributes">
+            <attribute name="t-if">not l10n_do</attribute>
+        </xpath>
+        <xpath expr="//div[@name='cashier_name']" position="attributes">
+            <attribute name="t-if">extra_data['cashier_name'] and not l10n_do</attribute>
+        </xpath>
+        <xpath expr="//div[@name='cashier_name']" position="after">
+            <div t-if="l10n_do" class="w-100 text-center text-small l10n-do-ticket-ref">
+                Ticket <t t-out="order['pos_reference']"/>
+                <t t-if="extra_data['cashier_name']"> · Atendió: <t t-out="extra_data['cashier_name']"/></t>
+            </div>
+        </xpath>
+        <!-- El cliente va en el bloque del NCF (o del e-CF). -->
+        <xpath expr="//div[@name='partner_info']" position="attributes">
+            <attribute name="t-if">not l10n_do or (preset and preset['identification'] != 'none')</attribute>
+        </xpath>
+    </template>
+
+    <template id="pos_order_receipt" inherit_id="point_of_sale.pos_order_receipt">
+        <xpath expr="//div[@name='before-footer']" position="before">
+            <div t-if="l10n_do and l10n_do['ncf_number']" class="w-100 text-center mt-2 mb-2 pt-2 pb-2 pos-receipt-ncf"
+                 style="border: 2px dashed #000;">
+                <div class="text-bold">*** <t t-out="l10n_do['ncf_title']"/> ***</div>
+                <!-- Consumidor final sin documento: sin línea "N/A". -->
+                <div t-if="l10n_do['partner_vat']">
+                    <span class="text-bold">RNC/Cédula: </span><span t-out="l10n_do['partner_vat']"/>
+                </div>
+                <div t-if="l10n_do['partner_name']">
+                    <span class="text-bold">Cliente: </span><span t-out="l10n_do['partner_name']"/>
+                </div>
+                <div t-else="">CONSUMIDOR FINAL</div>
+                <div class="text-bold mt-2">NCF: <span t-out="l10n_do['ncf_number']"/></div>
+                <div t-if="l10n_do['ncf_type_name']" class="text-small">Tipo: <t t-out="l10n_do['ncf_type_name']"/></div>
+                <!-- NCF Afectado: obligatorio en notas de crédito / débito. -->
+                <div t-if="l10n_do['ncf_origin']" class="text-small text-bold">
+                    NCF Afectado: <span t-out="l10n_do['ncf_origin']"/>
+                </div>
+                <div class="text-small">Válido para fines fiscales</div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Pie en RD: el texto del pie de la caja y su nombre, sin la dirección
+         repetida ni "Powered by Odoo". -->
+    <template id="pos_order_receipt_footer" inherit_id="point_of_sale.pos_order_receipt_footer">
+        <xpath expr="//t[@t-call='point_of_sale.company_info_receipt']" position="attributes">
+            <attribute name="t-if">not l10n_do</attribute>
+        </xpath>
+        <xpath expr="//div[@name='footer_powered_by']" position="attributes">
+            <attribute name="t-if">not l10n_do</attribute>
+        </xpath>
+        <xpath expr="//div[@name='footer_powered_by']" position="after">
+            <div t-if="l10n_do" class="w-100 text-center text-small mt-3 l10n-do-footer" t-out="config['name']"/>
+        </xpath>
+    </template>
+</odoo>

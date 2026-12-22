@@ -73,6 +73,23 @@ ACTIVITY_FINAL_CONSUMER_DEFAULT = [
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
+    # Odoo 20 pasó is_company a calculado (empresa = entidad propia con algún
+    # documento). En RD un contacto con cédula (11 dígitos) es una persona
+    # física, y se puede seguir corrigiendo a mano, como en la 19: de este
+    # campo sale el tipo de identificación del 609.
+    is_company = fields.Boolean(readonly=False)
+
+    @api.depends('has_vat', 'commercial_partner_id', 'vat', 'country_id')
+    def _compute_is_company(self):
+        super()._compute_is_company()
+        for partner in self:
+            vat = partner.vat or ''
+            if (partner.is_company
+                    and (partner.country_id.code or 'DO') == 'DO'
+                    and re.fullmatch(r'[\d\s-]+', vat)
+                    and len(re.sub(r'\D', '', vat)) == 11):
+                partner.is_company = False
+
     l10n_do_expense_type = fields.Selection(
         TIPO_BIENES_606, string='Tipo de gasto (606)',
         help='Se propone como "Tipo Gasto" en las facturas de este proveedor. '
@@ -148,7 +165,7 @@ class ResPartner(models.Model):
     # =========================================
     def _get_dgii_api_url(self):
         """Obtener URL de la API DGII desde configuración o usar default"""
-        api_url = self.env['ir.config_parameter'].sudo().get_param(
+        api_url = self.env['ir.config_parameter'].sudo().get_str(
             'l10n_do_ncf.dgii_api_url',
             default=''
         )
@@ -269,7 +286,7 @@ class ResPartner(models.Model):
             'special_regime': ACTIVITY_SPECIAL_REGIME_DEFAULT,
             'final_consumer': ACTIVITY_FINAL_CONSUMER_DEFAULT,
         }
-        param = self.env['ir.config_parameter'].sudo().get_param(
+        param = self.env['ir.config_parameter'].sudo().get_str(
             f'l10n_do_ncf.activity_{tipo}', default=''
         )
         if param:
@@ -315,7 +332,7 @@ class ResPartner(models.Model):
 
         # Permite desactivar la consulta externa si hiciera falta
         # (ej. importaciones masivas, API caida, rate limiting)
-        consultar = self.env['ir.config_parameter'].sudo().get_param(
+        consultar = self.env['ir.config_parameter'].sudo().get_str(
             'l10n_do_ncf.classify_query_api', default='True'
         )
         if consultar not in ('True', 'true', '1'):

@@ -120,7 +120,7 @@
     <record id="action_dgii_validation" model="ir.actions.act_window">
         <field name="name">Cache Validaciones DGII</field>
         <field name="res_model">l10n_do_ncf.dgii.validation</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="context">{'search_default_today': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -212,7 +212,7 @@
     <record id="action_bc_exchange_rate" model="ir.actions.act_window">
         <field name="name">Tasas Banco Central</field>
         <field name="res_model">l10n_do_ncf.bc.exchange.rate</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="context">{'search_default_this_month': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -330,7 +330,7 @@
     <record id="action_fiscal_audit" model="ir.actions.act_window">
         <field name="name">Auditoría Fiscal</field>
         <field name="res_model">l10n_do_ncf.fiscal.audit</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="context">{'search_default_today': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">

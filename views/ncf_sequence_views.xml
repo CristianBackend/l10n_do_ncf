@@ -74,7 +74,7 @@
                     </div>
 
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="article">
                             <span>Ver Facturas</span>
                         </button>
                     </div>

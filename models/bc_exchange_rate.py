@@ -112,7 +112,7 @@ class L10nDoBCExchangeRate(models.Model):
         Llamar API del Banco Central.
         Requiere API key configurada.
         """
-        api_key = self.env['ir.config_parameter'].sudo().get_param(
+        api_key = self.env['ir.config_parameter'].sudo().get_str(
             'l10n_do_ncf.bc_api_key', ''
         )
         

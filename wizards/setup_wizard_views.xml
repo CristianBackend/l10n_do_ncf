@@ -58,7 +58,7 @@
                         <button name="action_validate_rnc" type="object"
                                 string="Validar RNC en DGII"
                                 class="btn btn-primary btn-lg"
-                                icon="fa-search"/>
+                                icon="search"/>
                     </div>
                 </div>
 
@@ -154,17 +154,17 @@
                     <button name="action_previous" type="object"
                             string="Anterior" class="btn btn-secondary"
                             invisible="state in ('step1', 'done')"
-                            icon="fa-arrow-left"/>
+                            icon="arrow_back"/>
 
                     <button name="action_next" type="object"
                             string="Siguiente" class="btn btn-primary"
                             invisible="state == 'done' or not can_proceed"
-                            icon="fa-arrow-right"/>
+                            icon="arrow_forward"/>
 
                     <button string="Siguiente" class="btn btn-secondary"
                             invisible="state == 'done' or can_proceed"
                             disabled="1"
-                            icon="fa-arrow-right"/>
+                            icon="arrow_forward"/>
 
                     <button string="Cerrar" class="btn btn-secondary" special="cancel"
                             invisible="state != 'done'"/>
