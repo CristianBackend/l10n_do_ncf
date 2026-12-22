@@ -201,7 +201,7 @@ class DgiiReportWizard(models.TransientModel):
         unknown = set()
         for line in move.line_ids.filtered(lambda l: l.tax_line_id and l.tax_line_id.amount > 0):
             tax = line.tax_line_id
-            kind = tax.dgii_tax_kind
+            kind = 'itbis' if tax.l10n_do_norma_0707 else tax.dgii_tax_kind
             if not kind and tax.amount_type == 'percent' and tax.amount in (18.0, 16.0):
                 kind = 'itbis'
             if not kind:

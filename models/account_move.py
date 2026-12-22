@@ -283,7 +283,7 @@ class AccountMove(models.Model):
         for line in lines:
             if not line.product_id or line.product_id.type != 'service':
                 return False
-            if any(tax.amount > 0 and (tax.dgii_tax_kind == 'itbis' or (
+            if any(tax.amount > 0 and (tax.l10n_do_norma_0707 or tax.dgii_tax_kind == 'itbis' or (
                     not tax.dgii_tax_kind and tax.amount in (18.0, 16.0)))
                    for tax in line.tax_ids):
                 return False
@@ -1031,7 +1031,7 @@ class AccountMove(models.Model):
         total = 0.0
         for line in self.line_ids.filtered(lambda l: l.tax_line_id and l.tax_line_id.amount > 0):
             tax = line.tax_line_id
-            if tax.dgii_tax_kind == 'itbis' or (
+            if tax.l10n_do_norma_0707 or tax.dgii_tax_kind == 'itbis' or (
                     not tax.dgii_tax_kind and tax.amount_type == 'percent'
                     and tax.amount in (18.0, 16.0)):
                 total += abs(line.amount_currency)
